@@ -1,0 +1,260 @@
+{
+  "1": {
+    "subject": "Black over-ear wireless headphones on yellow",
+    "note": "Representative black over-ear headphones; the fictional sage finish and specified audio features are not shown or verified."
+  },
+  "2": {
+    "subject": "White wireless earbuds in an open charging case",
+    "note": "Representative Apple AirPods and charging case; not a NOVA-manufactured model. Colour and specified battery features may differ.",
+    "mainCrop": [
+      0.28,
+      0.2,
+      0.72,
+      0.83
+    ]
+  },
+  "3": {
+    "subject": "Round portable speaker with a carrying strap",
+    "note": "Representative round portable speaker; grille, colour and construction differ from the fictional fabric speaker."
+  },
+  "4": {
+    "subject": "Black wired studio headphones with a coiled cable",
+    "note": "Representative wired studio headphones. Cable and finish are visible; fictional performance specifications are not verified."
+  },
+  "5": {
+    "subject": "Round dark home speaker viewed from above",
+    "note": "Representative Apple HomePod mini viewed from above; not a NOVA model and not evidence of the fictional product's features.",
+    "mainCrop": [
+      0.12,
+      0.12,
+      0.9,
+      0.85
+    ]
+  },
+  "6": {
+    "subject": "Cream PURE One Classic digital radio",
+    "note": "Representative PURE One Classic DAB radio; larger than a pocket radio. Size, colour and controls differ."
+  },
+  "7": {
+    "subject": "White mechanical keyboard on a wooden desk",
+    "note": "Representative white mechanical keyboard photographed in close-up; layout and switches may differ. The source frame does not show every key."
+  },
+  "8": {
+    "subject": "Black wireless mouse on a white surface",
+    "note": "Representative black wireless mouse; colour and ergonomic details differ from the fictional description.",
+    "mainCrop": [
+      0.12,
+      0.08,
+      0.92,
+      0.95
+    ]
+  },
+  "9": {
+    "subject": "Foldable black aluminium laptop stand",
+    "note": "Representative adjustable aluminium laptop stand with a dark finish; dimensions and adjustment settings may differ."
+  },
+  "10": {
+    "subject": "Grey desk mat beneath a keyboard and trackpad",
+    "note": "Representative grey felt-style desk mat in use; colour and material differ. Keyboard, trackpad and hand are scene context."
+  },
+  "11": {
+    "subject": "Round cork wireless charging pad on a desk",
+    "note": "Representative cork wireless charging pad; materials and shape differ. Charging performance is not inferred from the photo.",
+    "mainCrop": [
+      0.12,
+      0.19,
+      0.97,
+      0.62
+    ]
+  },
+  "12": {
+    "subject": "Coiled black USB cable with metal connectors",
+    "note": "Representative single USB cable; the catalogue's multi-cable set is not pictured as a complete set. Connector configuration may differ.",
+    "mainCrop": [
+      0.15,
+      0.05,
+      0.88,
+      0.95
+    ]
+  },
+  "13": {
+    "subject": "Glowing dome table lamp on a dark table",
+    "note": "Representative mushroom/dome table lamp; base, colour and material differ.",
+    "mainCrop": [
+      0.1,
+      0.12,
+      0.95,
+      1
+    ]
+  },
+  "14": {
+    "subject": "Black adjustable arm reading lamp",
+    "note": "Representative black articulated reading lamp, photographed in close-up. The source frame excludes its base."
+  },
+  "15": {
+    "subject": "Monitor-mounted light bar above a screen",
+    "note": "Representative Yeelight monitor light bar; cropped close-up of a real mounted bar. Screen and monitor are not part of the product."
+  },
+  "16": {
+    "subject": "BLF LT1 rechargeable lantern with a handle",
+    "note": "Representative BLF LT1 lantern; appearance, dimensions, power and brightness specifications differ."
+  },
+  "17": {
+    "subject": "Glowing moon-shaped bedside lamp on a wooden stand",
+    "note": "Representative textured moon lamp on a wooden stand; sphere texture and stand differ from the fictional smooth bedside light.",
+    "mainCrop": [
+      0.03,
+      0.4,
+      0.68,
+      0.93
+    ]
+  },
+  "18": {
+    "subject": "Tall slender floor lamp with a cream shade",
+    "note": "Representative slender floor lamp with a fabric shade; shade shape and finish differ. The source frame excludes the very bottom of the base."
+  },
+  "19": {
+    "subject": "Grey fabric backpack against a red wall",
+    "note": "Representative grey fabric backpack; colour, capacity and compartment arrangement may differ.",
+    "mainCrop": [
+      0.49,
+      0.05,
+      1,
+      1
+    ]
+  },
+  "20": {
+    "subject": "White printed canvas tote bag",
+    "note": "Representative printed Tatte canvas tote; print, brand and colour differ from the fictional plain bag.",
+    "mainCrop": [
+      0.04,
+      0,
+      0.97,
+      0.94
+    ]
+  },
+  "21": {
+    "subject": "Brown zippered organizer pouch on a notebook",
+    "note": "Representative brown zippered organizer/pencil pouch; not the exact multi-compartment tech case. Material, size and internal layout differ. Notebook and tools are scene props.",
+    "mainCrop": [
+      0.35,
+      0.61,
+      0.9,
+      0.84
+    ]
+  },
+  "22": {
+    "subject": "Black crossbody bag with a shoulder strap",
+    "note": "Representative black crossbody bag; finish and dimensions may differ. Phone and hands are scene props."
+  },
+  "23": {
+    "subject": "Patterned passport cover held outdoors",
+    "note": "Representative patterned passport cover; not the exact multi-slot document wallet. Print, colour and internal storage differ.",
+    "mainCrop": [
+      0.27,
+      0.25,
+      0.76,
+      0.78
+    ]
+  },
+  "24": {
+    "subject": "Brown laptop sleeve held at a person's side",
+    "note": "Representative brown leather laptop sleeve; the fictional padded zip closure is not shown. Material, closure and size differ.",
+    "mainCrop": [
+      0.4,
+      0.35,
+      0.76,
+      0.93
+    ]
+  },
+  "25": {
+    "subject": "White ceramic mug on a white plinth",
+    "note": "Representative white ceramic mug; colour, volume and dishwasher suitability are not inferred from the photograph.",
+    "mainCrop": [
+      0.23,
+      0.32,
+      0.89,
+      0.69
+    ]
+  },
+  "26": {
+    "subject": "White gooseneck kettle with a wooden handle",
+    "note": "Representative white gooseneck kettle with wooden handle; material finish and capacity differ. Coffee brewing accessories are not included.",
+    "mainCrop": [
+      0,
+      0.15,
+      0.46,
+      0.93
+    ]
+  },
+  "27": {
+    "subject": "White ultrasonic aroma diffuser on a shelf",
+    "note": "Representative Volant ultrasonic diffuser; branded photographed model differs from the fictional NOVA item."
+  },
+  "28": {
+    "subject": "Cream fringed throw draped over a grey armchair",
+    "note": "Representative cream fringed throw; fabric composition and dimensions are not verified. Armchair is not included.",
+    "mainCrop": [
+      0.18,
+      0.16,
+      0.67,
+      0.83
+    ]
+  },
+  "29": {
+    "subject": "Pink stone catchall tray with decorative containers",
+    "note": "Representative pink stone tray with rounded corners; finish and dimensions differ. Bowl and heart-shaped box are props, not included.",
+    "mainCrop": [
+      0,
+      0.4,
+      1,
+      1
+    ]
+  },
+  "30": {
+    "subject": "White ceramic vase with eucalyptus stems",
+    "note": "Representative white ceramic vase; size and finish differ. Eucalyptus stems are styling props.",
+    "mainCrop": [
+      0.08,
+      0.35,
+      0.75,
+      0.85
+    ]
+  },
+  "31": {
+    "subject": "White reusable metal bottle",
+    "note": "Representative white metal bottle; colour, volume and insulation performance may differ. Flowers are styling props.",
+    "mainCrop": [
+      0.15,
+      0.1,
+      0.95,
+      1
+    ]
+  },
+  "32": {
+    "subject": "Closed cream notebook with a pen on yellow",
+    "note": "Representative closed cream notebook; cover, binding and page details may differ. Pen is a styling prop."
+  },
+  "33": {
+    "subject": "Folded patterned compact umbrella with its sleeve",
+    "note": "Representative folded compact umbrella with a printed fabric cover; pattern and canopy dimensions differ."
+  },
+  "34": {
+    "subject": "Analogue wristwatch with a light strap",
+    "note": "Representative analogue wristwatch with additional subdials; dial layout, strap and movement differ from the fictional minimal watch."
+  },
+  "35": {
+    "subject": "Amber rectangular sunglasses on a white tray",
+    "note": "Representative amber rectangular sunglasses; colour, lens specification and frame material may differ.",
+    "mainCrop": [
+      0.145,
+      0.09,
+      0.46,
+      0.42
+    ]
+  },
+  "36": {
+    "subject": "Silver Parker Jotter ballpoint pen",
+    "note": "Representative silver Parker Jotter ballpoint; actual metal and click mechanism differ from the fictional aluminium twist pen."
+  }
+}

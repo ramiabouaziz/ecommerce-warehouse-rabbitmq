@@ -1,0 +1,10 @@
+global using System.ComponentModel.DataAnnotations;
+global using System.Security.Claims;
+global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.EntityFrameworkCore;
+global using OnlineStore.Web.Data;
+global using OnlineStore.Web.Domain;
+global using OnlineStore.Web.Services;
+global using OnlineStore.Web.ViewModels;
+global using Shared.Contracts;

@@ -1,0 +1,9 @@
+# Third-party notices
+
+Bootstrap CSS/JavaScript 5.3.6 is bundled under wwwroot/lib/bootstrap, with its MIT license in that folder. Copyright belongs to the Bootstrap authors. This project does not redistribute Google Fonts files; optional Google Fonts CSS links are used with system-font fallbacks. All visible UI symbols use an original local SVG sprite; there is no required icon-font download. Product SVG artwork and the NOVA UI code were generated for this educational project and represent fictional goods, not photographs of retail inventory.
+
+.NET, ASP.NET Core, Entity Framework Core, SQL Server client libraries, xUnit and the test runner are referenced through their NuGet packages, not copied binaries. Their respective package licenses apply. See project files for exact package names and versions. The NOVA name here is a demonstration label, not a claim of affiliation with any existing business.
+
+The storefront now uses 36 real source photographs, exported as 72 local WebP files (main photo and a closer crop of the same photograph). The previous SVG artwork is retained for rollback only. These are representative photographs of the fictional goods, not evidence of inventory, specifications or brand affiliation.
+
+Complete per-image attribution, source URLs, licenses, modifications and substitutions are in `Database/ProductPhotoManifest.json` and the public `src/Client.Web/wwwroot/assets/products/photo-credits.html`, linked from the footer and product galleries. Sources use the Unsplash License, Pexels License, Shopify Burst Some Rights Reserved license, and Wikimedia Commons CC BY-SA 3.0/4.0 licenses. Each CC BY-SA source and both modified derivatives remain under that exact linked CC BY-SA license. These image licenses do not apply to the application code. Modifications are framing crops, orientation correction, resizing, white padding and WebP compression; no AI generation or recolouring.

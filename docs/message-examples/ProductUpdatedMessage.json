@@ -1,0 +1,20 @@
+{
+  "messageId": "cfc7b0d5-b3c6-572d-be1e-d930a2ff89d1",
+  "correlationId": "c9df05c6-4dfe-5565-853f-7141d41d8b83",
+  "version": 1,
+  "occurredAtUtc": "2026-11-15T16:00:00+00:00",
+  "productId": "c9df05c6-4dfe-5565-853f-7141d41d8b83",
+  "categoryId": "79a13474-4497-5ca1-94fe-66bfcb735149",
+  "categoryName": "Audio",
+  "categorySlug": "audio",
+  "sku": "NV-0001",
+  "slug": "halo-wireless-headphones",
+  "name": "Halo Wireless Headphones",
+  "description": "Halo Wireless Headphones brings considered design to the things you use most. A sage-toned finish, thoughtful proportions and practical details make it an easy part of your daily routine. Designed by NOVA for this academic demonstration catalogue.",
+  "brand": "NOVA",
+  "specifications": "40-hour battery | Active noise cancellation | USB-C charging",
+  "price": 129.0,
+  "imageUrl": "/assets/products/halo-wireless-headphones.svg",
+  "isActive": true,
+  "catalogVersion": 2
+}

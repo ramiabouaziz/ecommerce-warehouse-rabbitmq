@@ -1,0 +1,41 @@
+@model CatalogVm
+@{ ViewData["Title"] = "The collection"; }
+<div class="shell page-header"><nav class="breadcrumbs" aria-label="Breadcrumb"><a asp-controller="Home" asp-action="Index">Home</a><span>/</span><span>The collection</span></nav><p class="eyebrow">THOUGHTFULLY CHOSEN. EVERYDAY READY.</p><div class="title-row"><h1>The collection<span class="heading-dot">.</span></h1><p>@Model.Products.Total good things to discover.</p></div></div>
+<div class="shell catalog-layout">
+    <aside class="filters"><details class="filter-details" open><summary>Find your kind of good <svg class="icon small" aria-hidden="true"><use href="/assets/icons.svg#chevron" /></svg></summary>
+    <form asp-action="Index" method="get" class="filter-form">
+        <label for="filter-search">Search</label><input id="filter-search" name="q" value="@Model.Query.Q" placeholder="Name, brand, or detail" maxlength="100" />
+        <label for="filter-category">Category</label><select id="filter-category" name="category"><option value="">Everything</option>@foreach (var c in Model.Categories) { <option value="@c.Slug" selected="@(Model.Query.Category == c.Slug)">@c.Name</option> }</select>
+        <label for="filter-brand">Brand</label><select id="filter-brand" name="brand"><option value="">All brands</option>@foreach (var brand in Model.Brands) { <option value="@brand" selected="@(Model.Query.Brand == brand)">@brand</option> }</select>
+        <label>Price range <span class="muted">USD</span></label><div class="price-range"><label class="sr-only" for="min-price">Minimum price</label><input id="min-price" type="number" name="minPrice" value="@Model.Query.MinPrice" min="0" step="0.01" placeholder="Min" /><span>—</span><label class="sr-only" for="max-price">Maximum price</label><input id="max-price" type="number" name="maxPrice" value="@Model.Query.MaxPrice" min="0" step="0.01" placeholder="Max" /></div>
+        <label for="sort">Sort by</label><select id="sort" name="sort"><option value="featured" selected="@(Model.Query.Sort == "featured")">The NOVA edit</option><option value="price-asc" selected="@(Model.Query.Sort == "price-asc")">Price: low to high</option><option value="price-desc" selected="@(Model.Query.Sort == "price-desc")">Price: high to low</option><option value="newest" selected="@(Model.Query.Sort == "newest")">Newest first</option><option value="name" selected="@(Model.Query.Sort == "name")">Name: A to Z</option><option value="popular" selected="@(Model.Query.Sort == "popular")">Most popular</option></select>
+        <label class="check-row"><input type="checkbox" name="inStock" value="true" checked="@Model.Query.InStock" /><span>In-stock items only</span></label>
+        <button class="button button-dark full" type="submit">Apply filters <span>↗</span></button><a class="clear-filters" asp-action="Index">Clear all filters</a>
+    </form></details><div class="filter-note"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#sparkles" /></svg><p>Not more things.<br /><strong>The right things.</strong></p></div></aside>
+    <section class="catalog-results" aria-label="Products"><h2 class="sr-only">Products</h2><div class="results-heading"><span>Showing @Model.Products.Items.Count of @Model.Products.Total products</span>@if (!string.IsNullOrWhiteSpace(Model.Query.Q)) { <span class="filter-pill">“@Model.Query.Q”</span> }</div>
+        @if (Model.Products.Items.Count == 0) { <div class="empty-state"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#search" /></svg><h2>No finds this time.</h2><p>Try a different keyword or give your filters a little more room.</p><a class="button button-dark" asp-action="Index">Explore everything <span>↗</span></a></div> }
+        else { <div class="product-grid catalog-grid">@foreach (var product in Model.Products.Items) { <partial name="_ProductCard" model="product" /> }</div>        }
+
+@if (Model.Products.TotalPages > 1)
+{
+    <nav class="pagination-nav" aria-label="Product pages">
+        @for (var pageNumber = 1; pageNumber <= Model.Products.TotalPages; pageNumber++)
+        {
+            <a class="@(pageNumber == Model.Products.Page ? "current" : "")"
+               asp-action="Index"
+               asp-route-page="@pageNumber"
+               asp-route-q="@Model.Query.Q"
+               asp-route-category="@Model.Query.Category"
+               asp-route-brand="@Model.Query.Brand"
+               asp-route-minPrice="@Model.Query.MinPrice"
+               asp-route-maxPrice="@Model.Query.MaxPrice"
+               asp-route-sort="@Model.Query.Sort"
+               asp-route-inStock="@Model.Query.InStock"
+               aria-label="Page @pageNumber"
+               aria-current="@(pageNumber == Model.Products.Page ? "page" : null)">@pageNumber</a>
+        }
+    </nav>
+}
+
+    </section>
+</div>

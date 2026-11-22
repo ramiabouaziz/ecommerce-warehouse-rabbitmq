@@ -1,0 +1,44 @@
+{
+  "messageId": "ae17d913-ee7e-52b2-8034-4f956c0d8bfb",
+  "correlationId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "version": 1,
+  "occurredAtUtc": "2026-11-15T16:00:00+00:00",
+  "orderId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "orderNumber": "NV-261115-EXAMPLE00001",
+  "customer": {
+    "customerId": "0ba1f682-c57e-557f-95e8-2327cf689af1",
+    "name": "Demo Customer",
+    "email": "demo@example.invalid",
+    "phone": "+96170000000"
+  },
+  "shippingAddress": {
+    "recipient": "Demo Customer",
+    "phone": "+96170000000",
+    "line1": "Demonstration Street",
+    "line2": null,
+    "city": "Beirut",
+    "region": "Beirut",
+    "postalCode": "",
+    "country": "Lebanon"
+  },
+  "items": [
+    {
+      "productId": "c9df05c6-4dfe-5565-853f-7141d41d8b83",
+      "sku": "NV-0001",
+      "name": "Halo Wireless Headphones",
+      "quantity": 1,
+      "unitPrice": 129.0
+    }
+  ],
+  "totals": {
+    "subtotal": 129.0,
+    "shipping": 0,
+    "tax": 6.45,
+    "total": 135.45,
+    "currency": "USD"
+  },
+  "shippingMethod": "Standard",
+  "paymentStatus": "Succeeded",
+  "paymentTransactionId": "mock_example_checkout",
+  "customerNote": "Please use the delivery phone number when arriving."
+}

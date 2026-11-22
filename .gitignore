@@ -7,3 +7,18 @@ obj/
 *.log
 .env
 appsettings.Development.json
+
+# NOVA local-only outputs, credentials and database snapshots
+TestResults/
+artifacts/
+**/appsettings.Local.json
+*.mdf
+*.ldf
+*.pfx
+**/__pycache__/
+Database/Backups/
+docs/product-photo-audit/
+docs/qa/*.json
+docs/qa/*.trx
+# Reviewed development feature flags only; no credentials.
+!src/Client.Web/appsettings.Development.json

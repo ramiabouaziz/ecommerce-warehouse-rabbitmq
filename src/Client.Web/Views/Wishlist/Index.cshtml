@@ -1,0 +1,5 @@
+@model IReadOnlyList<Product>
+@{ ViewData["Title"] = "My wishlist"; }
+<div class="shell page-header"><p class="eyebrow">KEEP THE GOOD THINGS CLOSE</p><h1>My wishlist<span class="heading-dot">.</span></h1></div><div class="shell account-layout"><partial name="_AccountNav" /><section class="account-content">
+@if (Model.Count == 0) { <div class="empty-state"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#heart" /></svg><h2>For another day.</h2><p>Save a favourite from its product page and find it here whenever you’re ready.</p><a class="button button-dark" asp-controller="Catalog" asp-action="Index">Explore the collection <span>↗</span></a></div> }
+else { <h2 class="sr-only">Saved products</h2><div class="product-grid catalog-grid">@foreach (var p in Model) { <div><partial name="_ProductCard" model="p" /><form asp-action="Toggle" method="post"><input type="hidden" name="productId" value="@p.Id" /><button class="remove-link" type="submit">Remove from wishlist</button></form></div> }</div> }</section></div>
