@@ -1,0 +1,12 @@
+{
+  "messageId": "a6ed3f1f-bfe8-55f7-932d-15bea763623c",
+  "correlationId": "c9df05c6-4dfe-5565-853f-7141d41d8b83",
+  "version": 1,
+  "occurredAtUtc": "2026-11-15T16:00:00+00:00",
+  "productId": "c9df05c6-4dfe-5565-853f-7141d41d8b83",
+  "availableQuantity": 8,
+  "stockVersion": 2,
+  "coveredOrderIds": [
+    "9b627e3f-3b6c-51b8-883b-bb8f1e910b46"
+  ]
+}

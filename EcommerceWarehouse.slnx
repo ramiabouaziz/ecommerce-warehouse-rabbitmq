@@ -4,4 +4,7 @@
     <Project Path="src/Warehouse.Web/Warehouse.Web.csproj" />
     <Project Path="src/Shared.Contracts/Shared.Contracts.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OnlineStore.Tests/OnlineStore.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -1,10 +1,128 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using OnlineStore.Web.Hubs;
+using OnlineStore.Web.Repositories;
+
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllersWithViews();
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-US");
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+});
+builder.Services.AddDbContext<StoreDbContext>(options => options.UseSqlServer(
+    builder.Configuration.GetConnectionString("DefaultConnection"), sql => sql.CommandTimeout(60)));
+// We use explicit SQL transactions. Do not enable automatic SQL retries without wrapping the
+// whole transaction in an EF execution strategy and preserving payment/outbox idempotency.
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 10;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.AllowedForNewUsers = true;
+    options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
+}).AddEntityFrameworkStores<StoreDbContext>().AddDefaultTokenProviders();
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "NOVA.Customer.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Headers["X-Requested-With"] == "XMLHttpRequest") context.Response.StatusCode = 401;
+        else context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+    options.Cookie.Name = "NOVA.Customer.Antiforgery";
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+builder.Services.AddDistributedMemoryCache(); // Session cache only; the application database is SQL Server.
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = "NOVA.GuestCart";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.IdleTimeout = TimeSpan.FromDays(2);
+});
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddOptions<OnlineStore.Web.Services.StoreOptions>()
+    .Bind(builder.Configuration.GetSection("Store")).Validate(x => x.Currency == "USD", "This storefront edition formats USD; changing currency requires updating its display and contracts together.")
+    .Validate(x => x.TaxRate >= 0 && x.TaxRate <= 1 && x.StandardShipping >= 0 && x.ExpressShipping >= 0 && x.FreeShippingThreshold >= 0, "Invalid store pricing settings.")
+    .ValidateOnStart();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOrderTotalCalculator, OrderTotalCalculator>();
+builder.Services.AddScoped<IPaymentService, MockPaymentService>();
+builder.Services.AddScoped<IOrderEventPublisher, OutboxOrderEventPublisher>();
+builder.Services.AddScoped<IOutboxDeliveryRecorder, OutboxDeliveryRecorder>();
+builder.Services.AddScoped<IIncomingOrderStore, SqlIncomingOrderStore>();
+builder.Services.AddScoped<IOrderStatusUpdateHandler, OrderStatusUpdateHandler>();
+builder.Services.AddScoped<ICatalogUpdateHandler, CatalogUpdateHandler>();
+builder.Services.AddScoped<IOrderNotifier, SignalROrderNotifier>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
+builder.Services.AddScoped<IStoreEmailSender, StoreEmailSender>();
+builder.Services.AddScoped<DevelopmentAccess>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
+    options.AddPolicy("checkout", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
+});
 var app = builder.Build();
-
+app.UseExceptionHandler("/Home/Error");
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseHttpsRedirection();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' wss:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    await next();
+});
 app.UseStaticFiles();
+app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 app.UseRouting();
-app.MapDefaultControllerRoute();
-
-app.Run();
+app.UseSession();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapHub<OrderHub>("/hubs/orders");
+// Member 3 registers their transport/BackgroundService in this composition root later.
+// No HTTP endpoint accepts warehouse updates; only the trusted in-process consumer or local simulator calls the handlers.
+using (var scope = app.Services.CreateScope())
+{
+    await DatabaseInitializer.InitializeAsync(scope.ServiceProvider, app.Environment, app.Configuration);
+}
+await app.RunAsync();
+public partial class Program { }

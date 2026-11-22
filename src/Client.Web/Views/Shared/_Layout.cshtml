@@ -1,0 +1,85 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject DevelopmentAccess Development
+@{
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="NOVA — a thoughtfully designed academic online store. Mock payments only." />
+    <meta name="csrf-token" content="@token" />
+    <title>@ViewData["Title"] · NOVA</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/design-system.css" asp-append-version="true" />
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+</head>
+<body data-authenticated="@(signedIn ? "true" : "false")">
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="announcement"><div class="shell"><span>Thoughtful essentials. A little less ordinary.</span><span class="demo-label">Academic store · test payments only</span></div></div>
+<header class="site-header">
+    <div class="shell header-main">
+        <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="NOVA home">NOVA<span>®</span></a>
+        <form class="header-search" asp-controller="Catalog" asp-action="Index" method="get" role="search">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#search" /></svg>
+            <label class="sr-only" for="site-search">Search products</label>
+            <input id="site-search" name="q" type="search" placeholder="Find your next everyday favourite" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false" />
+            <kbd aria-hidden="true">/</kbd>
+            <div id="search-suggestions" class="suggestions" role="listbox" hidden></div>
+            <span id="search-status" class="sr-only" role="status" aria-live="polite"></span>
+        </form>
+        <div class="header-actions">
+            <button type="button" class="icon-button theme-toggle" aria-label="Dark mode" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#moon" /></svg></button>
+            <a class="icon-button desktop-only" asp-controller="Wishlist" asp-action="Index" aria-label="Wishlist"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#heart" /></svg></a>
+            <details class="account-menu">
+                <summary class="icon-button" aria-label="Account menu"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#user" /></svg></summary>
+                <div class="dropdown-panel">
+                    @if (signedIn)
+                    {
+                        <p class="eyebrow">YOUR NOVA</p><a asp-controller="Account" asp-action="Profile">My profile</a><a asp-controller="Orders" asp-action="Index">My orders</a><a asp-controller="Addresses" asp-action="Index">Shipping addresses</a><a asp-controller="Wishlist" asp-action="Index">Wishlist</a>
+                        @if (Development.Allowed) { <a asp-controller="Dev" asp-action="Index">Development simulator</a> }
+                        <form asp-controller="Account" asp-action="Logout" method="post"><button class="text-button" type="submit">Sign out</button></form>
+                    }
+                    else
+                    { <p class="eyebrow">MAKE YOURSELF AT HOME</p><a asp-controller="Account" asp-action="Login">Sign in</a><a asp-controller="Account" asp-action="Register">Create an account</a> }
+                </div>
+            </details>
+            <details id="mini-bag" class="mini-bag">
+                <summary class="bag-button" aria-label="Open shopping bag"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#bag" /></svg><span class="desktop-only">Bag</span><span class="bag-count" data-cart-count>@await Component.InvokeAsync("CartBadge")</span></summary>
+                <div class="dropdown-panel mini-bag-panel"><div class="panel-heading"><strong>Your bag</strong><a asp-controller="Cart" asp-action="Index">View bag</a></div><div id="mini-cart-content"><p class="muted">Opening your bag…</p></div><a class="button button-dark full" asp-controller="Cart" asp-action="Index">Go to bag <span aria-hidden="true">↗</span></a></div>
+            </details>
+            <button class="icon-button mobile-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#menu" /></svg></button>
+        </div>
+    </div>
+    <div class="nav-border"><nav id="main-nav" class="shell main-nav" aria-label="Main navigation">
+        <a asp-controller="Catalog" asp-action="Index">Shop all <svg class="icon small" aria-hidden="true"><use href="/assets/icons.svg#arrow" /></svg></a>
+        <a asp-controller="Catalog" asp-action="Index" asp-route-category="audio">Audio</a><a asp-controller="Catalog" asp-action="Index" asp-route-category="workspace">Workspace</a><a asp-controller="Catalog" asp-action="Index" asp-route-category="lighting">Lighting</a><a asp-controller="Catalog" asp-action="Index" asp-route-category="carry">Carry</a><a asp-controller="Catalog" asp-action="Index" asp-route-category="home">Home</a><a asp-controller="Catalog" asp-action="Index" asp-route-category="everyday">Everyday</a>
+        <a class="nav-end" asp-controller="Orders" asp-action="Index"><span class="status-dot"></span> Track your order</a>
+    </nav></div>
+</header>
+@if (TempData["Success"] is string success) { <div class="shell flash success" role="status">@success</div> }
+@if (TempData["Error"] is string error) { <div class="shell flash danger" role="alert">@error</div> }
+<main id="main-content" tabindex="-1">@RenderBody()</main>
+<footer class="site-footer">
+    <div class="shell footer-grid"><div><a class="wordmark" asp-controller="Home" asp-action="Index">NOVA<span>®</span></a><p>Good things for the way<br />you live, work, and wander.</p><span class="footer-note">A university e-commerce project. Product photos are representative.</span></div>
+    <div><h2>Explore</h2><a asp-controller="Catalog" asp-action="Index">All products</a><a asp-controller="Catalog" asp-action="Index" asp-route-sort="newest">New arrivals</a><a asp-controller="Catalog" asp-action="Index" asp-route-sort="popular">Best sellers</a></div>
+    <div><h2>Your NOVA</h2><a asp-controller="Account" asp-action="Profile">My account</a><a asp-controller="Orders" asp-action="Index">Order tracking</a><a asp-controller="Wishlist" asp-action="Index">Wishlist</a></div>
+    <div><h2>A little help</h2><a asp-controller="Home" asp-action="Help">Shopping & delivery</a><a asp-controller="Home" asp-action="Privacy">Privacy & payments</a><a asp-controller="Home" asp-action="About">About this project</a><a href="/assets/products/photo-credits.html">Product photo credits</a></div></div>
+    <div class="shell footer-bottom"><span>© @DateTime.UtcNow.Year NOVA. Academic demonstration.</span><span><svg class="icon small" aria-hidden="true"><use href="/assets/icons.svg#lock" /></svg> No real charges · USD demo pricing</span></div>
+</footer>
+<div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+<dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title"><form method="dialog"><div class="dialog-symbol"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#info" /></svg></div><h2 id="confirm-title">Are you sure?</h2><p id="confirm-message"></p><div class="button-row"><button class="button button-outline" value="cancel">Keep it</button><button class="button button-dark" value="confirm">Confirm</button></div></form></dialog>
+<div id="payment-overlay" class="payment-overlay" hidden role="status" aria-live="polite"><div><span class="spinner"></span><h2>Processing your test payment</h2><p>Please keep this page open. No real money is charged.</p></div></div>
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/realtime.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

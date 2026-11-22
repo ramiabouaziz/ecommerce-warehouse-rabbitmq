@@ -1,0 +1,8 @@
+{
+  "messageId": "4aa4147d-0b28-5d1d-a867-62542b094df5",
+  "correlationId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "version": 1,
+  "occurredAtUtc": "2026-11-15T16:00:00+00:00",
+  "orderId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "reason": "Customer requested cancellation."
+}

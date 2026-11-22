@@ -1,0 +1,14 @@
+@model Product
+<article class="product-card">
+    <a class="product-image" asp-controller="Catalog" asp-action="Details" asp-route-slug="@Model.Slug">
+        <img src="@Model.ImageUrl" alt="@Model.Name — representative product photograph" loading="lazy" width="600" height="600" />
+        @if (Model.AvailableStock == 0) { <span class="product-tag">Sold out</span> }
+        else if (Model.CompareAtPrice > Model.Price) { <span class="product-tag accent">A good find</span> }
+        else if (Model.IsFeatured) { <span class="product-tag">NOVA edit</span> }
+        <span class="product-arrow" aria-hidden="true">↗</span>
+    </a>
+    <div class="product-meta"><span>@Model.Brand</span><span>@Model.Category.Name</span></div>
+    <h3><a asp-controller="Catalog" asp-action="Details" asp-route-slug="@Model.Slug">@Model.Name</a></h3>
+    <div class="product-bottom"><div><strong>@Money.Format(Model.Price)</strong>@if (Model.CompareAtPrice > Model.Price) { <del>@Money.Format(Model.CompareAtPrice.Value)</del> }</div>
+    <form asp-controller="Cart" asp-action="Add" method="post" data-cart-form><input type="hidden" name="ProductId" value="@Model.Id" /><input type="hidden" name="Quantity" value="1" /><input type="hidden" name="ReturnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" /><button class="add-button" type="submit" disabled="@(Model.AvailableStock == 0)" aria-label="Add @Model.Name to your bag"><svg class="icon small" aria-hidden="true"><use href="/assets/icons.svg#plus" /></svg></button></form></div>
+</article>

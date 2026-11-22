@@ -1,0 +1,13 @@
+{
+  "messageId": "ea123dd5-48b8-5953-a7e2-06079328a3fa",
+  "correlationId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "version": 1,
+  "occurredAtUtc": "2026-11-15T16:00:00+00:00",
+  "orderId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "paymentId": "3f75995e-64b0-5040-9630-e59b43f646bd",
+  "status": "Succeeded",
+  "amount": 135.45,
+  "currency": "USD",
+  "transactionId": "mock_example_checkout",
+  "failureReason": null
+}

@@ -1,0 +1,8 @@
+{
+  "messageId": "e4dec904-986b-5bb4-b104-cce8ff839993",
+  "correlationId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "version": 1,
+  "occurredAtUtc": "2026-11-15T16:00:00+00:00",
+  "orderId": "9b627e3f-3b6c-51b8-883b-bb8f1e910b46",
+  "reason": "Unpaid order cancelled by customer."
+}
