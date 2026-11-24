@@ -1,0 +1,376 @@
+
+@model Warehouse.Web.Models.WarehouseOrder
+
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Order Details</h1>
+        <p>View customer information, purchased products, and order summary.</p>
+    </div>
+
+    <a asp-controller="Orders"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Back to Orders
+    </a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">Order Number</span>
+        <strong class="stat-value">@Model.OrderNumber</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Order Status</span>
+        <strong class="stat-value">@Model.Status</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Payment Status</span>
+        <strong class="stat-value">@Model.PaymentStatus</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Order Total</span>
+        <strong class="stat-value">@Model.Total.ToString("N2") @Model.Currency</strong>
+    </div>
+</div>
+
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2>Update Order Status</h2>
+            <p>Move this order to its next processing stage.</p>
+        </div>
+
+        
+@if (Model.Status == "Pending" || Model.Status == "Processing")
+{
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Cancel Order</h2>
+                <p>Cancel this order and release its recorded stock reservations.</p>
+            </div>
+        </div>
+
+        <form asp-controller="Orders"
+              asp-action="Cancel"
+              method="post"
+              onsubmit="return confirm('Are you sure you want to cancel this order?');">
+
+            <input type="hidden" name="OrderId" value="@Model.Id" />
+
+            <div class="form-group">
+                <label for="cancellationReason">Cancellation Reason</label>
+
+                <textarea id="cancellationReason"
+                          name="CancellationReason"
+                          class="form-control"
+                          rows="3"
+                          minlength="5"
+                          maxlength="250"
+                          required
+                          placeholder="Explain why this order is being cancelled..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-danger">
+                Cancel Order
+            </button>
+        </form>
+    </div>
+}
+
+    </div>
+
+    @if (Model.Status == "Pending")
+    {
+        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+            <input type="hidden" name="OrderId" value="@Model.Id" />
+            <input type="hidden" name="Status" value="Processing" />
+
+            <button type="submit" class="btn btn-primary">
+                Start Processing
+            </button>
+        </form>
+    }
+    else if (Model.Status == "Processing")
+    {
+        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+            <input type="hidden" name="OrderId" value="@Model.Id" />
+            <input type="hidden" name="Status" value="Shipped" />
+
+            <div class="form-group">
+                <label for="trackingNumber">Tracking Number</label>
+                <input type="text"
+                       id="trackingNumber"
+                       name="TrackingNumber"
+                       class="form-control"
+                       maxlength="100"
+                       required
+                       placeholder="Enter shipment tracking number" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Mark as Shipped
+            </button>
+        </form>
+    }
+    else if (Model.Status == "Shipped")
+    {
+        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+            <input type="hidden" name="OrderId" value="@Model.Id" />
+            <input type="hidden" name="Status" value="Delivered" />
+
+            <button type="submit" class="btn btn-primary">
+                Mark as Delivered
+            </button>
+        </form>
+    }
+    else
+    {
+        <p>No further status updates are available for this order.</p>
+    }
+</div>
+
+
+<div class="details-grid">
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Customer Information</h2>
+                <p>Contact details provided with the order.</p>
+            </div>
+        </div>
+
+        <div class="details-list">
+            <div>
+                <span>Customer Name</span>
+                <strong>@Model.CustomerName</strong>
+            </div>
+
+            <div>
+                <span>Email</span>
+                <strong>@Model.CustomerEmail</strong>
+            </div>
+
+            <div>
+                <span>Phone</span>
+                <strong>@Model.CustomerPhone</strong>
+            </div>
+
+            <div>
+                <span>Customer ID</span>
+                <strong>@Model.CustomerId</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Shipping Information</h2>
+                <p>Delivery address and shipping method.</p>
+            </div>
+        </div>
+
+        <div class="details-list">
+            <div>
+                <span>Recipient</span>
+                <strong>@Model.Recipient</strong>
+            </div>
+
+            <div>
+                <span>Shipping Phone</span>
+                <strong>@Model.ShippingPhone</strong>
+            </div>
+
+            <div>
+                <span>Address</span>
+                <strong>
+                    @Model.AddressLine1
+                    @if (!string.IsNullOrWhiteSpace(Model.AddressLine2))
+                    {
+                        <text>, @Model.AddressLine2</text>
+                    }
+                </strong>
+            </div>
+
+            <div>
+                <span>City / Region</span>
+                <strong>@Model.City, @Model.Region</strong>
+            </div>
+
+            <div>
+                <span>Postal Code</span>
+                <strong>@Model.PostalCode</strong>
+            </div>
+
+            <div>
+                <span>Country</span>
+                <strong>@Model.Country</strong>
+            </div>
+
+            <div>
+                <span>Shipping Method</span>
+                <strong>@Model.ShippingMethod</strong>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2>Order Items</h2>
+            <p>Products included in this order.</p>
+        </div>
+    </div>
+
+    @if (Model.Items.Any())
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Line Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td><strong>@item.ProductName</strong></td>
+                            <td>@item.Sku</td>
+                            <td>@item.Quantity</td>
+                            <td>@item.UnitPrice.ToString("N2") @Model.Currency</td>
+                            <td><strong>@item.LineTotal.ToString("N2") @Model.Currency</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <h3>No items found</h3>
+            <p>This order does not contain any recorded items.</p>
+        </div>
+    }
+</div>
+
+<div class="details-grid">
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Order Information</h2>
+                <p>Additional order details.</p>
+            </div>
+        </div>
+
+        <div class="details-list">
+            <div>
+                <span>Order Date</span>
+                <strong>@Model.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</strong>
+            </div>
+
+            <div>
+                <span>Last Updated</span>
+                <strong>
+                    @(Model.UpdatedAtUtc?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "Not updated")
+                </strong>
+            </div>
+
+            <div>
+                <span>Tracking Number</span>
+                <strong>@(Model.TrackingNumber ?? "Not assigned")</strong>
+            </div>
+
+            <div>
+                <span>Warehouse Sequence</span>
+                <strong>@Model.WarehouseSequence</strong>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.CancellationReason))
+            {
+                <div>
+                    <span>Cancellation Reason</span>
+                    <strong>@Model.CancellationReason</strong>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Payment Summary</h2>
+                <p>Breakdown of the order total.</p>
+            </div>
+        </div>
+
+        <div class="details-list">
+            <div>
+                <span>Subtotal</span>
+                <strong>@Model.Subtotal.ToString("N2") @Model.Currency</strong>
+            </div>
+
+            <div>
+                <span>Shipping</span>
+                <strong>@Model.Shipping.ToString("N2") @Model.Currency</strong>
+            </div>
+
+            <div>
+                <span>Tax</span>
+                <strong>@Model.Tax.ToString("N2") @Model.Currency</strong>
+            </div>
+
+            <div>
+                <span>Total</span>
+                <strong>@Model.Total.ToString("N2") @Model.Currency</strong>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+{
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Customer Note</h2>
+                <p>Additional instructions provided by the customer.</p>
+            </div>
+        </div>
+
+        <p>@Model.CustomerNote</p>
+    </div>
+}

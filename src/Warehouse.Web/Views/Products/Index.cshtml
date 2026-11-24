@@ -1,0 +1,169 @@
+
+@model Warehouse.Web.ViewModels.ProductCatalogViewModel
+
+@{
+    ViewData["Title"] = "Product Catalog";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Product Catalog</h1>
+        <p>Browse and search products synchronized from the online store.</p>
+    </div>
+    <div class="catalog-count">
+        <strong>@Model.TotalProducts</strong>
+        <span>Total Products</span>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="catalog-toolbar">
+        <form asp-controller="Products" asp-action="Index" method="get"
+              class="catalog-search">
+            <input type="text"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Search by product name, SKU, brand or category..." />
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-controller="Products" asp-action="Index"
+                   class="btn btn-secondary">
+                    Clear
+                </a>
+            }
+        </form>
+    </div>
+
+    @if (!Model.Products.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">▦</div>
+
+            @if (Model.TotalProducts == 0)
+            {
+                <h3>No products available yet</h3>
+                <p>
+                    Products will appear here when they are synchronized
+                    from the online store through RabbitMQ.
+                </p>
+            }
+            else
+            {
+                <h3>No matching products found</h3>
+                <p>Try another product name, SKU, brand or category.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="data-table product-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Category</th>
+                        <th>Brand</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var product in Model.Products)
+                    {
+                        <tr>
+                            <td>
+                                <div class="product-cell">
+                                    <img src="@product.ImageUrl"
+                                         alt="@product.Name"
+                                         class="product-thumbnail"
+                                         onerror="this.onerror=null;this.src='/assets/products/fallback.svg';" />
+
+                                    <div>
+                                         <a asp-controller="Products"
+                                            asp-action="Details"
+                                            asp-route-id="@product.Id"
+                                            class="product-name-link">
+                                            <strong>@product.Name</strong>
+                                        </a>
+
+                                        <small>@product.Slug</small>
+                                    </div>
+
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="sku-text">@product.Sku</span>
+                            </td>
+
+                            <td>@product.CategoryName</td>
+
+                            <td>@product.Brand</td>
+
+                            <td class="product-price">
+                                @product.Price.ToString("N2")
+                            </td>
+
+                            <td>
+                                @if (product.IsActive)
+                                {
+                                    <span class="product-status active">
+                                        Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="product-status inactive">
+                                        Inactive
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-container">
+            <span>
+                Showing @Model.Products.Count of @Model.TotalProducts products
+            </span>
+
+            <div class="pagination-actions">
+                @if (Model.HasPreviousPage)
+                {
+                    <a asp-controller="Products"
+                       asp-action="Index"
+                       asp-route-search="@Model.Search"
+                       asp-route-page="@(Model.CurrentPage - 1)"
+                       class="btn btn-secondary">
+                        ← Previous
+                    </a>
+                }
+
+                <span class="page-number">
+                    Page @Model.CurrentPage of @Model.TotalPages
+                </span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a asp-controller="Products"
+                       asp-action="Index"
+                       asp-route-search="@Model.Search"
+                       asp-route-page="@(Model.CurrentPage + 1)"
+                       class="btn btn-secondary">
+                        Next →
+                    </a>
+                }
+            </div>
+        </div>
+    }
+</div>

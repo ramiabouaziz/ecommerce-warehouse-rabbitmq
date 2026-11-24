@@ -1,0 +1,79 @@
+
+@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
+
+@{
+    ViewData["Title"] = "Staff Management";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Staff Management</h1>
+        <p>Manage warehouse employees and their access to the system.</p>
+    </div>
+
+    <a asp-controller="Staff" asp-action="Create" class="btn btn-primary">
+        <span>＋</span> Add Staff Member
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+<div class="content-card">
+    <div class="card-header">
+        <h2>Warehouse Staff</h2>
+        <p>Accounts authorized to access warehouse operations.</p>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">♙</div>
+            <h3>No staff members yet</h3>
+            <p>There are currently no staff accounts. Create an account to give an employee access.</p>
+
+            <a asp-controller="Staff" asp-action="Create" class="btn btn-primary">
+                ＋ Create First Staff Account
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Email Address</th>
+                        <th>Username</th>
+                        <th>Account Status</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var staff in Model)
+                    {
+                        <tr>
+                            <td class="staff-email">@staff.Email</td>
+                            <td>@(staff.Email?.Contains('@') == true
+                                ? staff.Email[..staff.Email.IndexOf('@')]
+                                : staff.UserName)
+                            </td>
+                            <td>
+                                <span class="role-badge">
+                                    @(staff.LockoutEnd.HasValue && staff.LockoutEnd.Value > DateTimeOffset.UtcNow
+                                        ? "Locked"
+                                        : "Active")
+                                </span>
+                            </td>
+                            <td>Staff</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

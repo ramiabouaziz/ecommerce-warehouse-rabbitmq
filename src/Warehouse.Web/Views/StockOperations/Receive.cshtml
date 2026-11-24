@@ -1,0 +1,166 @@
+
+@model Warehouse.Web.ViewModels.StockUpdateViewModel
+
+@{
+    ViewData["Title"] = "Stock Operations";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Stock Operations</h1>
+        <p>Receive stock, record outgoing stock, or make inventory adjustments.</p>
+    </div>
+</div>
+
+<div class="content-card">
+    <form asp-controller="StockOperations"
+          asp-action="Receive"
+          method="post"
+          id="stockOperationForm">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="validation-summary"></div>
+
+        <div class="form-group">
+            <label asp-for="WarehouseProductId">Product</label>
+
+            <select asp-for="WarehouseProductId"
+                    asp-items="Model.Products"
+                    class="form-control"
+                    id="productSelect">
+                <option value="">Select a product</option>
+            </select>
+
+            <span asp-validation-for="WarehouseProductId"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Operation">Operation Type</label>
+
+            <select asp-for="Operation"
+                    class="form-control"
+                    id="operationSelect">
+                <option value="Inbound">Inbound — Receive Stock</option>
+                <option value="Outbound">Outbound — Remove Stock</option>
+                <option value="Adjustment">Adjustment — Correct Stock</option>
+            </select>
+
+            <span asp-validation-for="Operation"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-group"
+             id="adjustmentDirectionGroup"
+             style="display: none;">
+
+            <label asp-for="AdjustmentDirection">
+                Adjustment Direction
+            </label>
+
+            <select asp-for="AdjustmentDirection"
+                    class="form-control"
+                    id="adjustmentDirectionSelect">
+                <option value="Increase">Increase Stock</option>
+                <option value="Decrease">Decrease Stock</option>
+            </select>
+
+            <span asp-validation-for="AdjustmentDirection"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Quantity">Quantity</label>
+
+            <input asp-for="Quantity"
+                   type="number"
+                   min="1"
+                   class="form-control"
+                   id="quantityInput"
+                   placeholder="Enter quantity" />
+
+            <span asp-validation-for="Quantity"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Reason">Reason</label>
+
+            <input asp-for="Reason"
+                   class="form-control"
+                   placeholder="Explain why this operation is needed" />
+
+            <span asp-validation-for="Reason"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Reference">Reference (Optional)</label>
+
+            <input asp-for="Reference"
+                   class="form-control"
+                   placeholder="e.g. purchase order number" />
+
+            <span asp-validation-for="Reference"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                Save Stock Operation
+            </button>
+
+            <a asp-controller="Inventory"
+               asp-action="Index"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+    const operationSelect = document.getElementById("operationSelect");
+    const adjustmentDirectionGroup = document.getElementById("adjustmentDirectionGroup");
+    const adjustmentDirectionSelect = document.getElementById("adjustmentDirectionSelect");
+
+    const stockForm = document.getElementById("stockOperationForm");
+    const productSelect = document.getElementById("productSelect");
+    const quantityInput = document.getElementById("quantityInput");
+
+    function updateAdjustmentVisibility() {
+        adjustmentDirectionGroup.style.display =
+            operationSelect.value === "Adjustment" ? "block" : "none";
+    }
+
+    operationSelect.addEventListener("change", updateAdjustmentVisibility);
+
+    updateAdjustmentVisibility();
+
+    stockForm.addEventListener("submit", function (event) {
+        const productName =
+            productSelect.options[productSelect.selectedIndex]?.text;
+
+        const operation = operationSelect.value;
+        const quantity = quantityInput.value;
+
+        let operationDescription = operation;
+
+        if (operation === "Adjustment") {
+            operationDescription += " - " + adjustmentDirectionSelect.value;
+        }
+
+        const confirmationMessage =
+            "Are you sure you want to perform this stock operation?\n\n" +
+            "Product: " + productName + "\n" +
+            "Operation: " + operationDescription + "\n" +
+            "Quantity: " + quantity + "\n\n" +
+            "This will update the inventory and stock movement history.";
+
+        if (!confirm(confirmationMessage)) {
+            event.preventDefault();
+        }
+    });
+</script>

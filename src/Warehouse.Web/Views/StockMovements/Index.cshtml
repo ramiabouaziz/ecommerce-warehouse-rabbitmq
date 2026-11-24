@@ -1,0 +1,165 @@
+
+@model Warehouse.Web.ViewModels.StockMovementListViewModel
+
+@{
+    ViewData["Title"] = "Stock Movement History";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Stock Movement History</h1>
+        <p>Track all inventory movements and stock changes.</p>
+    </div>
+</div>
+
+<div class="stats-grid inventory-stats">
+    <div class="stat-card">
+        <div class="stat-label">Total Movements</div>
+        <div class="stat-value">@Model.TotalMovements</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Inbound</div>
+        <div class="stat-value">@Model.InboundMovements</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Outbound</div>
+        <div class="stat-value">@Model.OutboundMovements</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Adjustments</div>
+        <div class="stat-value">@Model.AdjustmentMovements</div>
+    </div>
+</div>
+
+<div class="content-card inventory-card">
+    <div class="search-section">
+        <form asp-controller="StockMovements"
+              asp-action="Index"
+              method="get"
+              class="search-form">
+
+            <input type="text"
+                   name="search"
+                   value="@Model.Search"
+                   placeholder="Search product, SKU, reason or reference..."
+                   class="form-control" />
+
+            <select name="movementType" class="form-control">
+                <option value="">All Movement Types</option>
+                <option value="Inbound"
+                        selected="@(Model.MovementType == "Inbound")">
+                    Inbound
+                </option>
+                <option value="Outbound"
+                        selected="@(Model.MovementType == "Outbound")">
+                    Outbound
+                </option>
+                <option value="Adjustment"
+                        selected="@(Model.MovementType == "Adjustment")">
+                    Adjustment
+                </option>
+            </select>
+
+            <div class="form-group date-filter">
+                <label for="fromDate">From Date</label>
+                <input type="date"
+                       id="fromDate"
+                       name="fromDate"
+                       value="@(Model.FromDate?.ToString("yyyy-MM-dd"))"
+                       class="form-control" />
+            </div>
+
+            <div class="form-group date-filter">
+                <label for="toDate">To Date</label>
+                <input type="date"
+                       id="toDate"
+                       name="toDate"
+                       value="@(Model.ToDate?.ToString("yyyy-MM-dd"))"
+                       class="form-control" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+            <a asp-controller="StockMovements"
+               asp-action="Index"
+               class="btn btn-secondary">
+                Clear
+            </a>
+        </form>
+    </div>
+
+    @if (Model.Movements.Any())
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Movement Type</th>
+                        <th>Quantity</th>
+                        <th>Reason</th>
+                        <th>Reference</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var movement in Model.Movements)
+                    {
+                        <tr>
+                            <td>
+                                <strong>
+                                    @movement.WarehouseProduct.Name
+                                </strong>
+                            </td>
+
+                            <td>
+                                @movement.WarehouseProduct.Sku
+                            </td>
+
+                            <td>
+                                <span class="stock-status
+                                    @(movement.MovementType == "Inbound" ? "in-stock" :
+                                      movement.MovementType == "Outbound" ? "low" : "")">
+                                    @movement.MovementType
+                                </span>
+                            </td>
+
+                            <td>
+                                <strong>@movement.Quantity</strong>
+                            </td>
+
+                            <td>@movement.Reason</td>
+
+                            <td>
+                                @(string.IsNullOrWhiteSpace(movement.Reference)
+                                    ? "—"
+                                    : movement.Reference)
+                            </td>
+
+                            <td>
+                                @movement.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <h3>No stock movements found</h3>
+            <p>
+                No movements match your selected filters.
+                Try changing the search criteria or clearing the filters.
+            </p>
+        </div>
+    }
+</div>

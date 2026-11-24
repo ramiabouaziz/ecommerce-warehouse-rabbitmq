@@ -1,0 +1,93 @@
+
+@model Warehouse.Web.Models.WarehouseProduct
+
+@{
+    ViewData["Title"] = "Product Details";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Product Details</h1>
+        <p>View the complete information for this synchronized product.</p>
+    </div>
+
+    <a asp-controller="Products" asp-action="Index"
+       class="btn btn-secondary">
+        ← Back to Catalog
+    </a>
+</div>
+
+<div class="content-card">
+    <div class="product-details-container">
+
+        <div class="product-details-image">
+            <img src="@Model.ImageUrl"
+                 alt="@Model.Name"
+                 onerror="this.onerror=null;this.src='/assets/products/fallback.svg';" />
+        </div>
+
+        <div class="product-details-info">
+            <div class="product-details-heading">
+                <div>
+                    <h2>@Model.Name</h2>
+                    <span class="sku-text">SKU: @Model.Sku</span>
+                </div>
+
+                @if (Model.IsActive)
+                {
+                    <span class="product-status active">Active</span>
+                }
+                else
+                {
+                    <span class="product-status inactive">Inactive</span>
+                }
+            </div>
+
+            <div class="product-details-grid">
+                <div class="detail-item">
+                    <span>Brand</span>
+                    <strong>@(Model.Brand ?? "Not specified")</strong>
+                </div>
+
+                <div class="detail-item">
+                    <span>Category</span>
+                    <strong>@(Model.CategoryName ?? "Not specified")</strong>
+                </div>
+
+                <div class="detail-item">
+                    <span>Price</span>
+                    <strong>@Model.Price.ToString("N2")</strong>
+                </div>
+
+                <div class="detail-item">
+                    <span>Slug</span>
+                    <strong>@Model.Slug</strong>
+                </div>
+
+                <div class="detail-item">
+                    <span>Catalog Version</span>
+                    <strong>@Model.CatalogVersion</strong>
+                </div>
+
+                <div class="detail-item">
+                    <span>Last Updated</span>
+                    <strong>@Model.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</strong>
+                </div>
+            </div>
+
+            <div class="product-description">
+                <h3>Description</h3>
+                <p>@(string.IsNullOrWhiteSpace(Model.Description)
+                    ? "No description available."
+                    : Model.Description)</p>
+            </div>
+
+            <div class="product-description">
+                <h3>Specifications</h3>
+                <p>@(string.IsNullOrWhiteSpace(Model.Specifications)
+                    ? "No specifications available."
+                    : Model.Specifications)</p>
+            </div>
+        </div>
+    </div>
+</div>
