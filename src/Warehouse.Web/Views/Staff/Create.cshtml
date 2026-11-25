@@ -1,0 +1,64 @@
+
+@model Warehouse.Web.Controllers.StaffCreateViewModel
+
+@{
+    ViewData["Title"] = "Add Staff Member";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Add Staff Member</h1>
+        <p>Create a new account for a warehouse employee.</p>
+    </div>
+
+    <a asp-controller="Staff" asp-action="Index" class="btn btn-secondary">
+        ← Back to Staff
+    </a>
+</div>
+
+<div class="content-card form-card">
+    <div class="card-header">
+        <h2>Staff Account Details</h2>
+        <p>Enter the employee's login credentials below.</p>
+    </div>
+
+    <div class="form-body">
+        <form asp-controller="Staff" asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="All"></div>
+
+            <div class="form-group">
+                <label asp-for="Email">Email Address</label>
+                <input asp-for="Email"
+                       class="form-control"
+                       type="email"
+                       placeholder="employee@warehouse.com" />
+                <span asp-validation-for="Email"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password">Temporary Password</label>
+                <input asp-for="Password"
+                       class="form-control"
+                       placeholder="Enter a secure password" />
+                <span asp-validation-for="Password"></span>
+                <small class="form-hint">
+                    Minimum 8 characters, including uppercase, lowercase,
+                    a number, and a special character.
+                </small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    Create Staff Account
+                </button>
+
+                <a asp-controller="Staff" asp-action="Index"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

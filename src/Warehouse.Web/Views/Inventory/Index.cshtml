@@ -1,0 +1,218 @@
+
+@model Warehouse.Web.ViewModels.InventoryListViewModel
+
+@{
+    ViewData["Title"] = "Inventory";
+}
+
+<div class="page-heading">
+
+    <div>
+        <h1>Inventory Management</h1>
+        <p>Monitor warehouse stock levels and product availability.</p>
+    </div>
+
+    <a asp-controller="StockOperations"
+       asp-action="Receive"
+       class="btn btn-primary">
+        + Receive Stock
+    </a>
+</div>
+
+@if (Model.OutOfStockProducts > 0)
+{
+    <div class="stock-alert out-of-stock-alert">
+        <strong>Out of Stock Alert!</strong>
+        <p>
+            @Model.OutOfStockProducts product(s) currently have no available stock.
+            Restocking is required.
+        </p>
+    </div>
+}
+
+@if (Model.LowStockProducts > 0)
+{
+    <div class="stock-alert low-stock-alert">
+        <strong>Low Stock Warning</strong>
+        <p>
+            @Model.LowStockProducts product(s) have 5 or fewer available units.
+            Consider replenishing their stock.
+        </p>
+    </div>
+}
+
+<div class="dashboard-grid inventory-stats">
+    <div class="stat-card">
+        <div class="stat-info">
+            <span>Total Products</span>
+            <strong>@Model.TotalProducts</strong>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-info">
+            <span>Total On-Hand Units</span>
+            <strong>@Model.TotalOnHand</strong>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-info">
+            <span>Reserved Units</span>
+            <strong>@Model.TotalReserved</strong>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-info">
+            <span>Available Units</span>
+            <strong>@Model.TotalAvailable</strong>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-info">
+            <span>Low Stock Products</span>
+            <strong>@Model.LowStockProducts</strong>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-info">
+            <span>Out of Stock</span>
+            <strong>@Model.OutOfStockProducts</strong>
+        </div>
+    </div>
+</div>
+
+<div class="content-card inventory-card">
+    <div class="catalog-toolbar">
+        <form asp-controller="Inventory"
+              asp-action="Index"
+              method="get"
+              class="catalog-search">
+
+            <input type="text"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Search by product name, SKU, brand or category..." />
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-controller="Inventory"
+                   asp-action="Index"
+                   class="btn btn-secondary">
+                    Clear
+                </a>
+            }
+        </form>
+    </div>
+
+    @if (!Model.Inventories.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">▦</div>
+            <h3>No inventory records found</h3>
+            <p>
+                Inventory records will appear when stock is initialized
+                for products synchronized from the online store.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>On-Hand</th>
+                        <th>Reserved</th>
+                        <th>Available</th>
+                        <th>Stock Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var inventory in Model.Inventories)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@inventory.WarehouseProduct.Name</strong>
+                                <br />
+                                <small class="text-muted">
+                                    @inventory.WarehouseProduct.Brand
+                                    ·
+                                @inventory.WarehouseProduct.CategoryName
+                                </small>
+                            </td>
+
+                            <td>
+                                <span class="sku-text">
+                                    @inventory.WarehouseProduct.Sku
+                                </span>
+                            </td>
+
+                            <td>@inventory.OnHandQuantity</td>
+
+                            <td>@inventory.ReservedQuantity</td>
+
+                            <td>
+                                @if (inventory.AvailableQuantity <= 0)
+                                {
+                                    <strong class="stock-quantity out">@inventory.AvailableQuantity</strong>
+                                }
+                                else if (inventory.AvailableQuantity <= 5)
+                                {
+                                    <strong class="stock-quantity low">@inventory.AvailableQuantity</strong>
+                                }
+                                else
+                                {
+                                    <strong class="stock-quantity available">@inventory.AvailableQuantity</strong>
+                                }
+                            </td>
+    
+                            <td>
+                                @if (inventory.AvailableQuantity <= 0)
+                                {
+                                    <span class="product-status inactive">
+                                        Out of Stock
+                                    </span>
+                                }
+                                else if (inventory.AvailableQuantity <= 5)
+                                {
+                                    <span class="stock-status low">
+                                        Low Stock
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="product-status active">
+                                        In Stock
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                <a asp-controller="StockOperations"
+                                   asp-action="Receive"
+                                   asp-route-productId="@inventory.WarehouseProductId"
+                                   class="btn btn-secondary">
+                                    Receive Stock
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+

@@ -1,0 +1,142 @@
+
+@model Warehouse.Web.ViewModels.OrderListViewModel
+
+@{
+    ViewData["Title"] = "Order Management";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Order Management</h1>
+        <p>View and track customer orders received from the online store.</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">Total Orders</span>
+        <strong class="stat-value">@Model.TotalOrders</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Pending</span>
+        <strong class="stat-value">@Model.PendingOrders</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Processing</span>
+        <strong class="stat-value">@Model.ProcessingOrders</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Shipped</span>
+        <strong class="stat-value">@Model.ShippedOrders</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Delivered</span>
+        <strong class="stat-value">@Model.DeliveredOrders</strong>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Cancelled</span>
+        <strong class="stat-value">@Model.CancelledOrders</strong>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2>Orders</h2>
+            <p>Search and filter incoming customer orders.</p>
+        </div>
+    </div>
+
+    <form method="get" asp-controller="Orders" asp-action="Index"
+          class="filter-form">
+
+        <div class="form-group">
+            <label for="search">Search Orders</label>
+            <input type="text"
+                   id="search"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Order number or customer..." />
+        </div>
+
+        <div class="form-group">
+            <label for="status">Order Status</label>
+            <select id="status" name="status" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="Pending" selected="@(Model.Status == "Pending")">Pending</option>
+                <option value="Processing" selected="@(Model.Status == "Processing")">Processing</option>
+                <option value="Shipped" selected="@(Model.Status == "Shipped")">Shipped</option>
+                <option value="Delivered" selected="@(Model.Status == "Delivered")">Delivered</option>
+                <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Cancelled</option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a asp-controller="Orders"
+               asp-action="Index"
+               class="btn btn-secondary">Clear</a>
+        </div>
+    </form>
+
+    @if (!Model.Orders.Any())
+    {
+        <div class="empty-state">
+            <h3>No orders found</h3>
+            <p>Orders received from the online store will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Order Number</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Order Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.Orders)
+                    {
+                        <tr>
+                            <td>
+                                 <a asp-controller="Orders"
+                                    asp-action="Details"
+                                    asp-route-id="@order.Id"
+                                    class="table-link">
+                                    <strong>@order.OrderNumber</strong>
+                                </a>
+                            </td>
+
+                            <td>
+                                <strong>@order.CustomerName</strong>
+                                <small class="table-subtext">@order.CustomerEmail</small>
+                            </td>
+                            <td>@order.Items.Sum(i => i.Quantity)</td>
+                            <td>@order.Total.ToString("N2") @order.Currency</td>
+                            <td>@order.PaymentStatus</td>
+                            <td>
+                                <span class="status-badge">
+                                    @order.Status
+                                </span>
+                            </td>
+                            <td>@order.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

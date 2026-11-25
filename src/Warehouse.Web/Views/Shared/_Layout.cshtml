@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Warehouse Admin</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="admin-layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">W</div>
+                <div>
+                    <h2>WAREHOUSE</h2>
+                    <span>MANAGEMENT SYSTEM</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">MAIN MENU</span>
+
+                @{
+                    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+
+                    var accountEmail = User.Identity?.Name ?? "User";
+
+                    var displayName = accountEmail.Contains('@')
+                        ? accountEmail[..accountEmail.IndexOf('@')]
+                        : accountEmail;
+
+                    var accountRole = User.IsInRole("Admin")
+                        ? "Administrator"
+                        : User.IsInRole("Staff")
+                            ? "Staff Member"
+                            : "User";
+                }
+
+                <a asp-controller="Home" asp-action="Index"
+                   class="nav-link @(currentController == "Home" ? "active" : "")">
+                    <span class="nav-icon">▦</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a asp-controller="Inventory" asp-action="Index"
+                    class="nav-link @(currentController == "Inventory" ? "active" : "")">
+                    <span class="nav-icon">▤</span>
+                    <span>Inventory Management</span>
+                </a>
+
+                <a asp-controller="StockOperations" asp-action="Receive"
+                    class="nav-link @(currentController == "StockOperations" ? "active" : "")">
+                    <span class="nav-icon">＋</span>
+                    <span>Stock Operations</span>
+                </a>
+
+                <a asp-controller="StockMovements" asp-action="Index"
+                    class="nav-link @(currentController == "StockMovements" ? "active" : "")">
+                    <span class="nav-icon">↕</span>
+                    <span>Stock Movement History</span>
+                </a>
+
+                <a asp-controller="Products" asp-action="Index"
+                   class="nav-link @(currentController == "Products" ? "active" : "")">
+                    <span class="nav-icon">▦</span>
+                    <span>Product Catalog</span>
+                </a>
+
+                <a asp-controller="Orders" asp-action="Index"
+                    class="nav-link @(currentController == "Orders" ? "active" : "")">
+                    <span class="nav-icon">▣</span>
+                    <span>Order Management</span>
+                </a>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Reports" asp-action="Index"
+                        class="nav-link @(currentController == "Reports" ? "active" : "")">
+                        <span class="nav-icon">▥</span>
+                        <span>Reports & Analytics</span>
+                    </a>
+
+                    <a asp-controller="Staff" asp-action="Index"
+                       class="nav-link @(currentController == "Staff" ? "active" : "")">
+                        <span class="nav-icon">♙</span>
+                        <span>Staff Management</span>
+                    </a>
+                }
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        @(displayName.Substring(0, 1).ToUpper())
+                    </div>
+
+                    <div class="user-details">
+                        <strong>@displayName</strong>
+                        <span>@accountRole</span>
+                    </div>
+                </div>
+
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="logout-button">
+                        <span>↪</span> Sign out
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <span class="topbar-label">WAREHOUSE ADMINISTRATION</span>
+                </div>
+
+                <div class="topbar-status">
+                    <span class="status-dot"></span>
+                    System Online
+                </div>
+            </header>
+
+            <div class="page-content">
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
