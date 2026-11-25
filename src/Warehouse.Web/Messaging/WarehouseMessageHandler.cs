@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Shared.Contracts;
 using Shared.Messaging;
 using Warehouse.Web.Data;
+using Warehouse.Web.Hubs;
 using Warehouse.Web.Models;
 using Warehouse.Web.Services;
 
@@ -14,15 +15,18 @@ public class WarehouseMessageHandler
 
     private readonly WarehouseDbContext _db;
     private readonly OrderFulfilmentService _fulfilment;
+    private readonly DashboardNotifier _dashboard;
     private readonly ILogger<WarehouseMessageHandler> _logger;
 
     public WarehouseMessageHandler(
         WarehouseDbContext db,
         OrderFulfilmentService fulfilment,
+        DashboardNotifier dashboard,
         ILogger<WarehouseMessageHandler> logger)
     {
         _db = db;
         _fulfilment = fulfilment;
+        _dashboard = dashboard;
         _logger = logger;
     }
 
@@ -56,6 +60,10 @@ public class WarehouseMessageHandler
 
         _logger.LogInformation("Order {OrderNumber} ({OrderId}): {Outcome}.",
             message.OrderNumber, message.OrderId, outcome);
+
+        if (outcome == "Applied")
+            await _dashboard.OrderReceivedAsync(message.OrderNumber, message.Customer.Name,
+                message.Totals.Total, message.Totals.Currency, ct);
 
         return outcome;
     }
@@ -133,6 +141,9 @@ public class WarehouseMessageHandler
         _logger.LogInformation("Payment {PaymentId} for order {OrderId}: {Status} ({Outcome}).",
             message.PaymentId, message.OrderId, message.Status, outcome);
 
+        if (outcome == "Applied")
+            await _dashboard.OrderChangedAsync(message.OrderId, $"Payment {message.Status.ToLowerInvariant()} for order {order.OrderNumber}", ct);
+
         return outcome;
     }
 
@@ -200,6 +211,9 @@ public class WarehouseMessageHandler
         await transaction.CommitAsync(ct);
 
         _logger.LogInformation("{Type} for order {OrderId}: {Outcome}.", type, clientOrderId, outcome);
+
+        if (outcome == "Cancelled")
+            await _dashboard.OrderChangedAsync(clientOrderId, "An order was cancelled by the customer", ct);
 
         return outcome;
     }
