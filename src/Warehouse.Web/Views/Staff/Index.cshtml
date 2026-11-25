@@ -1,5 +1,5 @@
 
-@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
+@model IEnumerable<Warehouse.Web.Controllers.StaffListItem>
 
 @{
     ViewData["Title"] = "Staff Management";
@@ -58,18 +58,13 @@
                     {
                         <tr>
                             <td class="staff-email">@staff.Email</td>
-                            <td>@(staff.Email?.Contains('@') == true
-                                ? staff.Email[..staff.Email.IndexOf('@')]
-                                : staff.UserName)
-                            </td>
+                            <td>@staff.UserName</td>
                             <td>
                                 <span class="role-badge">
-                                    @(staff.LockoutEnd.HasValue && staff.LockoutEnd.Value > DateTimeOffset.UtcNow
-                                        ? "Locked"
-                                        : "Active")
+                                    @(staff.Locked ? "Locked" : "Active")
                                 </span>
                             </td>
-                            <td>Staff</td>
+                            <td>@staff.Role</td>
                         </tr>
                     }
                 </tbody>

@@ -38,6 +38,15 @@
             </div>
 
             <div class="form-group">
+                <label asp-for="Role">Role</label>
+                <select asp-for="Role" class="form-control">
+                    <option value="Staff">Staff: orders, stock and products</option>
+                    <option value="Manager">Manager: staff access plus reports</option>
+                </select>
+                <span asp-validation-for="Role"></span>
+            </div>
+
+            <div class="form-group">
                 <label asp-for="Password">Temporary Password</label>
                 <input asp-for="Password"
                        class="form-control"
