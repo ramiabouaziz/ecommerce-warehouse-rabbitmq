@@ -69,6 +69,14 @@ public class WarehouseMessageConsumer : BackgroundService
                 await handler.ApplyPaymentResultAsync(incoming.ReadAs<PaymentResultMessage>(), ct);
                 break;
 
+            case "store.order.cancellation-requested.v1":
+                await handler.ApplyCancellationRequestedAsync(incoming.ReadAs<OrderCancellationRequestedMessage>(), ct);
+                break;
+
+            case "store.order.cancelled.v1":
+                await handler.ApplyOrderCancelledAsync(incoming.ReadAs<OrderCancelledMessage>(), ct);
+                break;
+
             default:
                 throw new PermanentMessageException(
                     $"No handler yet for routing key '{incoming.RoutingKey}'.");

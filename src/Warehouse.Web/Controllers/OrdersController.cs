@@ -1,8 +1,8 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Warehouse.Web.Data;
+using Warehouse.Web.Services;
 using Warehouse.Web.ViewModels;
 
 namespace Warehouse.Web.Controllers;
@@ -11,10 +11,14 @@ namespace Warehouse.Web.Controllers;
 public class OrdersController : Controller
 {
     private readonly WarehouseDbContext _context;
+    private readonly OrderFulfilmentService _fulfilment;
 
-    public OrdersController(WarehouseDbContext context)
+    public OrdersController(
+        WarehouseDbContext context,
+        OrderFulfilmentService fulfilment)
     {
         _context = context;
+        _fulfilment = fulfilment;
     }
 
     public async Task<IActionResult> Index(
@@ -51,7 +55,11 @@ public class OrdersController : Controller
             Status = status,
             TotalOrders = orders.Count,
             PendingOrders = orders.Count(o => o.Status == "Pending"),
-            ProcessingOrders = orders.Count(o => o.Status == "Processing"),
+
+            // "Processing" on the screens now means Accepted or Packing.
+            ProcessingOrders = orders.Count(o =>
+                o.Status == "Accepted" || o.Status == "Packing"),
+
             ShippedOrders = orders.Count(o => o.Status == "Shipped"),
             DeliveredOrders = orders.Count(o => o.Status == "Delivered"),
             CancelledOrders = orders.Count(o => o.Status == "Cancelled")
@@ -82,49 +90,37 @@ public class OrdersController : Controller
     public async Task<IActionResult> UpdateStatus(
         UpdateOrderStatusViewModel model)
     {
-        var order = await _context.Orders
-            .FirstOrDefaultAsync(o => o.Id == model.OrderId);
-
-        if (order == null)
+        var result = model.Status switch
         {
-            return NotFound();
-        }
+            "Accepted" => await _fulfilment.AcceptAsync(model.OrderId),
+            "Packing" => await _fulfilment.StartPackingAsync(model.OrderId),
+            "Shipped" => await _fulfilment.ShipAsync(model.OrderId, model.TrackingNumber),
+            "Delivered" => await _fulfilment.DeliverAsync(model.OrderId),
+            _ => new FulfilmentResult(false, "This order status transition is not allowed.")
+        };
 
-        var allowedTransitions = new Dictionary<string, string>
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+
+        return RedirectToAction(nameof(Details), new { id = model.OrderId });
+    }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(
+        RejectOrderViewModel model)
     {
-        { "Pending", "Processing" },
-        { "Processing", "Shipped" },
-        { "Shipped", "Delivered" }
-    };
-
-        if (!allowedTransitions.TryGetValue(order.Status, out var nextStatus)
-            || model.Status != nextStatus)
+        if (!ModelState.IsValid)
         {
-            TempData["Error"] = "This order status transition is not allowed.";
-            return RedirectToAction(nameof(Details), new { id = order.Id });
+            TempData["Error"] = "Please provide a valid rejection reason.";
+            return RedirectToAction(nameof(Details), new { id = model.OrderId });
         }
 
-        if (model.Status == "Shipped"
-            && string.IsNullOrWhiteSpace(model.TrackingNumber))
-        {
-            TempData["Error"] = "A tracking number is required before shipping.";
-            return RedirectToAction(nameof(Details), new { id = order.Id });
-        }
+        var result = await _fulfilment.RejectAsync(model.OrderId, model.Reason);
 
-        order.Status = model.Status;
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
 
-        if (model.Status == "Shipped")
-        {
-            order.TrackingNumber = model.TrackingNumber?.Trim();
-        }
-
-        order.UpdatedAtUtc = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-
-        TempData["Success"] = $"Order {order.OrderNumber} updated to {order.Status}.";
-
-        return RedirectToAction(nameof(Details), new { id = order.Id });
+        return RedirectToAction(nameof(Details), new { id = model.OrderId });
     }
 
 
@@ -139,67 +135,11 @@ public class OrdersController : Controller
             return RedirectToAction(nameof(Details), new { id = model.OrderId });
         }
 
-        var order = await _context.Orders
-            .FirstOrDefaultAsync(o => o.Id == model.OrderId);
+        var result = await _fulfilment.CancelAsync(model.OrderId, model.CancellationReason);
 
-        if (order == null)
-        {
-            return NotFound();
-        }
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
 
-        if (order.Status != "Pending" && order.Status != "Processing")
-        {
-            TempData["Error"] =
-                "Only Pending or Processing orders can be cancelled.";
-
-            return RedirectToAction(nameof(Details), new { id = order.Id });
-        }
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync();
-
-        var reservations = await _context.OrderStockReservations
-            .Where(r => r.WarehouseOrderId == order.Id &&
-                        r.ReleasedQuantity < r.Quantity)
-            .ToListAsync();
-
-        foreach (var reservation in reservations)
-        {
-            var inventory = await _context.Inventories
-                .FirstOrDefaultAsync(i =>
-                    i.WarehouseProductId == reservation.WarehouseProductId);
-
-            var remainingQuantity = reservation.RemainingQuantity;
-
-            if (inventory == null ||
-                inventory.ReservedQuantity < remainingQuantity)
-            {
-                await transaction.RollbackAsync();
-
-                TempData["Error"] =
-                    "Cancellation could not be completed because the reserved stock information is inconsistent.";
-
-                return RedirectToAction(nameof(Details), new { id = order.Id });
-            }
-
-            inventory.ReservedQuantity -= remainingQuantity;
-            inventory.LastUpdatedUtc = DateTime.UtcNow;
-
-            reservation.ReleasedQuantity = reservation.Quantity;
-            reservation.ReleasedAtUtc = DateTime.UtcNow;
-        }
-
-        order.Status = "Cancelled";
-        order.CancellationReason = model.CancellationReason.Trim();
-        order.UpdatedAtUtc = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        TempData["Success"] =
-            $"Order {order.OrderNumber} was cancelled successfully.";
-
-        return RedirectToAction(nameof(Details), new { id = order.Id });
+        return RedirectToAction(nameof(Details), new { id = model.OrderId });
     }
 
 }

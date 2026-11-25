@@ -70,9 +70,11 @@
             <select id="status" name="status" class="form-control">
                 <option value="">All Statuses</option>
                 <option value="Pending" selected="@(Model.Status == "Pending")">Pending</option>
-                <option value="Processing" selected="@(Model.Status == "Processing")">Processing</option>
+                <option value="Accepted" selected="@(Model.Status == "Accepted")">Accepted</option>
+                <option value="Packing" selected="@(Model.Status == "Packing")">Packing</option>
                 <option value="Shipped" selected="@(Model.Status == "Shipped")">Shipped</option>
                 <option value="Delivered" selected="@(Model.Status == "Delivered")">Delivered</option>
+                <option value="Rejected" selected="@(Model.Status == "Rejected")">Rejected</option>
                 <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Cancelled</option>
             </select>
         </div>

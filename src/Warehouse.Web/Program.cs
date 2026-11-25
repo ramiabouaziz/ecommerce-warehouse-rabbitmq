@@ -5,6 +5,7 @@ using Shared.Messaging;
 using Warehouse.Web.Data;
 using Warehouse.Web.Messaging;
 using Warehouse.Web.Models;
+using Warehouse.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,9 +39,15 @@ var rabbitSettings = new RabbitMqSettings();
 builder.Configuration.GetSection(RabbitMqSettings.SectionName).Bind(rabbitSettings);
 builder.Services.AddSingleton(rabbitSettings);
 builder.Services.AddScoped<WarehouseMessageHandler>();
+builder.Services.AddScoped<OutboxStager>();
+builder.Services.AddScoped<OrderFulfilmentService>();
 
 if (builder.Configuration["Integration:Transport"] == "RabbitMq")
+{
+    builder.Services.AddSingleton<RabbitMqPublisher>();
     builder.Services.AddHostedService<WarehouseMessageConsumer>();
+    builder.Services.AddHostedService<WarehouseOutboxDispatcher>();
+}
 
 var app = builder.Build();
 

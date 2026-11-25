@@ -4,6 +4,7 @@ using Shared.Contracts;
 using Shared.Messaging;
 using Warehouse.Web.Data;
 using Warehouse.Web.Models;
+using Warehouse.Web.Services;
 
 namespace Warehouse.Web.Messaging;
 
@@ -12,11 +13,16 @@ public class WarehouseMessageHandler
     private static readonly string[] PaymentStatuses = ["Pending", "Declined", "Succeeded", "Refunded"];
 
     private readonly WarehouseDbContext _db;
+    private readonly OrderFulfilmentService _fulfilment;
     private readonly ILogger<WarehouseMessageHandler> _logger;
 
-    public WarehouseMessageHandler(WarehouseDbContext db, ILogger<WarehouseMessageHandler> logger)
+    public WarehouseMessageHandler(
+        WarehouseDbContext db,
+        OrderFulfilmentService fulfilment,
+        ILogger<WarehouseMessageHandler> logger)
     {
         _db = db;
+        _fulfilment = fulfilment;
         _logger = logger;
     }
 
@@ -128,6 +134,80 @@ public class WarehouseMessageHandler
             message.PaymentId, message.OrderId, message.Status, outcome);
 
         return outcome;
+    }
+
+    // The customer asks to cancel. The warehouse decides: it cancels while nothing has left
+    // the building, and refuses once the order is shipped.
+    public Task<string> ApplyCancellationRequestedAsync(OrderCancellationRequestedMessage message, CancellationToken ct)
+    {
+        ValidateCancellation(message.Version, message.MessageId, message.OrderId, message.CorrelationId);
+        return CancelAsync(message.MessageId, message.OrderId, nameof(OrderCancellationRequestedMessage),
+            message.Reason, unpaidOnly: false, ct);
+    }
+
+    // The store cancelled an order that was never paid. This is a fact, not a request,
+    // but it still only applies while the warehouse has not accepted the order.
+    public Task<string> ApplyOrderCancelledAsync(OrderCancelledMessage message, CancellationToken ct)
+    {
+        ValidateCancellation(message.Version, message.MessageId, message.OrderId, message.CorrelationId);
+        return CancelAsync(message.MessageId, message.OrderId, nameof(OrderCancelledMessage),
+            message.Reason, unpaidOnly: true, ct);
+    }
+
+    private async Task<string> CancelAsync(
+        Guid messageId, Guid clientOrderId, string type, string reason, bool unpaidOnly, CancellationToken ct)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+        if (await _db.InboxMessages.AnyAsync(x => x.Id == messageId, ct))
+            return "Duplicate";
+
+        // The cancel can arrive before its order. A normal exception means "try again later".
+        var order = await _db.Orders
+            .Where(o => o.ClientOrderId == clientOrderId)
+            .Select(o => new { o.Id, o.Status, o.PaymentStatus })
+            .SingleOrDefaultAsync(ct)
+            ?? throw new InvalidOperationException("Order not yet present; retry this cancellation message.");
+
+        string outcome;
+
+        if (order.Status is "Cancelled" or "Rejected")
+            outcome = "NoChange";
+        else if (order.Status is "Shipped" or "Delivered")
+            outcome = "RefusedAlreadyShipped";
+        else if (unpaidOnly && (order.Status != "Pending" || order.PaymentStatus == "Succeeded"))
+            outcome = "IgnoredPaidOrder";
+        else
+        {
+            var text = string.IsNullOrWhiteSpace(reason) ? "Cancelled by the customer." : reason;
+            var result = await _fulfilment.CancelAsync(order.Id, text, ct);
+
+            if (!result.Success)
+                throw new InvalidOperationException(result.Message);
+
+            outcome = "Cancelled";
+        }
+
+        _db.InboxMessages.Add(new InboxMessage
+        {
+            Id = messageId,
+            CorrelationId = clientOrderId,
+            Type = type,
+            Outcome = outcome
+        });
+
+        await _db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        _logger.LogInformation("{Type} for order {OrderId}: {Outcome}.", type, clientOrderId, outcome);
+
+        return outcome;
+    }
+
+    private static void ValidateCancellation(int version, Guid messageId, Guid orderId, Guid correlationId)
+    {
+        if (version != 1 || messageId == Guid.Empty || orderId == Guid.Empty || correlationId != orderId)
+            throw new PermanentMessageException("Invalid cancellation message envelope.");
     }
 
     private static int Rank(string status) => Array.IndexOf(PaymentStatuses, status);

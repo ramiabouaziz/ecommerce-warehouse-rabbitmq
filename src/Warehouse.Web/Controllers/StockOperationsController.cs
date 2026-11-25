@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Shared.Contracts;
 using Warehouse.Web.Data;
+using Warehouse.Web.Messaging;
 using Warehouse.Web.Models;
 using Warehouse.Web.ViewModels;
 
@@ -13,10 +15,12 @@ namespace Warehouse.Web.Controllers;
 public class StockOperationsController : Controller
 {
     private readonly WarehouseDbContext _context;
+    private readonly OutboxStager _outbox;
 
-    public StockOperationsController(WarehouseDbContext context)
+    public StockOperationsController(WarehouseDbContext context, OutboxStager outbox)
     {
         _context = context;
+        _outbox = outbox;
     }
 
     [HttpGet]
@@ -130,6 +134,22 @@ public class StockOperationsController : Controller
 
         inventory.OnHandQuantity = newOnHand;
         inventory.LastUpdatedUtc = DateTime.UtcNow;
+
+        // Tell the store the new available quantity (an absolute number with a rising version).
+        var clientProductId = await _context.Products
+            .Where(p => p.Id == model.WarehouseProductId)
+            .Select(p => p.ClientProductId)
+            .FirstAsync();
+
+        inventory.StockVersion = Math.Max(inventory.StockVersion, 1) + 1;
+
+        _outbox.Stage(new StockChangedMessage
+        {
+            CorrelationId = clientProductId,
+            ProductId = clientProductId,
+            AvailableQuantity = inventory.AvailableQuantity,
+            StockVersion = inventory.StockVersion
+        });
 
         _context.StockMovements.Add(new StockMovement
         {
