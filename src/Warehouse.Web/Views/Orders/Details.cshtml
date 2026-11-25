@@ -63,7 +63,7 @@
         </div>
 
         
-@if (Model.Status == "Pending" || Model.Status == "Processing")
+@if (Model.Status == "Pending" || Model.Status == "Accepted" || Model.Status == "Packing")
 {
     <div class="card">
         <div class="card-header">
@@ -106,14 +106,46 @@
     {
         <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
             <input type="hidden" name="OrderId" value="@Model.Id" />
-            <input type="hidden" name="Status" value="Processing" />
+            <input type="hidden" name="Status" value="Accepted" />
 
             <button type="submit" class="btn btn-primary">
-                Start Processing
+                Accept Order and Reserve Stock
+            </button>
+        </form>
+
+        <form asp-controller="Orders" asp-action="Reject" method="post"
+              onsubmit="return confirm('Reject this order? The store will refund the customer.');">
+            <input type="hidden" name="OrderId" value="@Model.Id" />
+
+            <div class="form-group">
+                <label for="rejectReason">Rejection Reason</label>
+                <input type="text"
+                       id="rejectReason"
+                       name="Reason"
+                       class="form-control"
+                       minlength="5"
+                       maxlength="250"
+                       required
+                       placeholder="For example: out of stock" />
+            </div>
+
+            <button type="submit" class="btn btn-danger">
+                Reject Order
             </button>
         </form>
     }
-    else if (Model.Status == "Processing")
+    else if (Model.Status == "Accepted")
+    {
+        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+            <input type="hidden" name="OrderId" value="@Model.Id" />
+            <input type="hidden" name="Status" value="Packing" />
+
+            <button type="submit" class="btn btn-primary">
+                Start Packing
+            </button>
+        </form>
+    }
+    else if (Model.Status == "Packing")
     {
         <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
             <input type="hidden" name="OrderId" value="@Model.Id" />

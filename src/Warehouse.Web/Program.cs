@@ -1,8 +1,11 @@
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Shared.Messaging;
 using Warehouse.Web.Data;
+using Warehouse.Web.Messaging;
 using Warehouse.Web.Models;
+using Warehouse.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +34,21 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+// RabbitMQ: settings come from configuration (credentials from user-secrets, never from Git).
+var rabbitSettings = new RabbitMqSettings();
+builder.Configuration.GetSection(RabbitMqSettings.SectionName).Bind(rabbitSettings);
+builder.Services.AddSingleton(rabbitSettings);
+builder.Services.AddScoped<WarehouseMessageHandler>();
+builder.Services.AddScoped<OutboxStager>();
+builder.Services.AddScoped<OrderFulfilmentService>();
+
+if (builder.Configuration["Integration:Transport"] == "RabbitMq")
+{
+    builder.Services.AddSingleton<RabbitMqPublisher>();
+    builder.Services.AddHostedService<WarehouseMessageConsumer>();
+    builder.Services.AddHostedService<WarehouseOutboxDispatcher>();
+}
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -55,6 +73,9 @@ await IdentitySeeder.SeedRolesAsync(app.Services);
 await AdminSeeder.SeedAdminAsync(
     app.Services,
     app.Configuration);
+
+// Seed the product catalogue (same ids as the store) when the warehouse is empty.
+await CatalogSeeder.SeedAsync(app.Services);
 
 
 app.Run();

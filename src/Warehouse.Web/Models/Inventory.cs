@@ -15,6 +15,9 @@ public class Inventory
     // Quantity reserved for orders not yet fulfilled
     public int ReservedQuantity { get; set; }
 
+    // Increases every time the stock quantity is published to the store
+    public long StockVersion { get; set; }
+
     // Quantity available for new orders
     public int AvailableQuantity =>
         OnHandQuantity - ReservedQuantity;

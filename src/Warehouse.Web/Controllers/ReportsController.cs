@@ -405,7 +405,7 @@ public class ReportsController : Controller
                 o => o.Status == "Pending"),
 
             ProcessingOrders = await _context.Orders.CountAsync(
-                o => o.Status == "Processing"),
+                o => o.Status == "Accepted" || o.Status == "Packing"),
 
             ShippedOrders = await _context.Orders.CountAsync(
                 o => o.Status == "Shipped"),
@@ -432,7 +432,7 @@ public class ReportsController : Controller
             OrderStatusValues =
             [
                 await _context.Orders.CountAsync(o => o.Status == "Pending"),
-                await _context.Orders.CountAsync(o => o.Status == "Processing"),
+                await _context.Orders.CountAsync(o => o.Status == "Accepted" || o.Status == "Packing"),
                 await _context.Orders.CountAsync(o => o.Status == "Shipped"),
                 await _context.Orders.CountAsync(o => o.Status == "Delivered"),
                 await _context.Orders.CountAsync(o => o.Status == "Cancelled")
