@@ -32,9 +32,11 @@
 
                     var accountRole = User.IsInRole("Admin")
                         ? "Administrator"
-                        : User.IsInRole("Staff")
-                            ? "Staff Member"
-                            : "User";
+                        : User.IsInRole("Manager")
+                            ? "Manager"
+                            : User.IsInRole("Staff")
+                                ? "Staff Member"
+                                : "User";
                 }
 
                 <a asp-controller="Home" asp-action="Index"
@@ -73,14 +75,17 @@
                     <span>Order Management</span>
                 </a>
 
-                @if (User.IsInRole("Admin"))
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
                 {
                     <a asp-controller="Reports" asp-action="Index"
                         class="nav-link @(currentController == "Reports" ? "active" : "")">
                         <span class="nav-icon">▥</span>
                         <span>Reports & Analytics</span>
                     </a>
+                }
 
+                @if (User.IsInRole("Admin"))
+                {
                     <a asp-controller="Staff" asp-action="Index"
                        class="nav-link @(currentController == "Staff" ? "active" : "")">
                         <span class="nav-icon">♙</span>

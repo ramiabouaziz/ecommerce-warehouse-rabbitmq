@@ -12,7 +12,7 @@ public static class IdentitySeeder
         var roleManager = scope.ServiceProvider
             .GetRequiredService<RoleManager<IdentityRole>>();
 
-        string[] roles = { "Admin", "Staff" };
+        string[] roles = { "Admin", "Manager", "Staff" };
 
         foreach (var role in roles)
         {

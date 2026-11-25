@@ -11,7 +11,7 @@ using ClosedXML.Excel;
 
 namespace Warehouse.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Manager")]
 public class ReportsController : Controller
 {
     private readonly WarehouseDbContext _context;
