@@ -3,6 +3,7 @@
     <Project Path="src/Client.Web/Client.Web.csproj" />
     <Project Path="src/Warehouse.Web/Warehouse.Web.csproj" />
     <Project Path="src/Shared.Contracts/Shared.Contracts.csproj" />
+    <Project Path="src/Shared.Messaging/Shared.Messaging.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OnlineStore.Tests/OnlineStore.Tests.csproj" />

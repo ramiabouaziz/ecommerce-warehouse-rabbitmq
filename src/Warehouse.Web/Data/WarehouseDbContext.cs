@@ -20,6 +20,9 @@ public class WarehouseDbContext : IdentityDbContext<IdentityUser>
     public DbSet<WarehouseOrderItem> OrderItems => Set<WarehouseOrderItem>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<OrderStockReservation> OrderStockReservations => Set<OrderStockReservation>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<OrderPayment> OrderPayments => Set<OrderPayment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -106,6 +109,43 @@ public class WarehouseDbContext : IdentityDbContext<IdentityUser>
                 .WithMany()
                 .HasForeignKey(m => m.WarehouseOrderId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Messaging: processed incoming messages and messages waiting to be sent
+        builder.Entity<InboxMessage>(entity =>
+        {
+            entity.Property(m => m.Id).ValueGeneratedNever();
+
+            entity.Property(m => m.Type).HasMaxLength(100);
+            entity.Property(m => m.Outcome).HasMaxLength(50);
+        });
+
+        builder.Entity<OutboxMessage>(entity =>
+        {
+            entity.Property(m => m.Id).ValueGeneratedNever();
+
+            entity.Property(m => m.Type).HasMaxLength(100);
+            entity.Property(m => m.RoutingKey).HasMaxLength(120);
+            entity.Property(m => m.LastError).HasMaxLength(1000);
+
+            entity.HasIndex(m => new { m.SentAtUtc, m.CreatedAtUtc });
+        });
+
+        // Payment attempts reported by the store
+        builder.Entity<OrderPayment>(entity =>
+        {
+            entity.HasIndex(p => p.PaymentId).IsUnique();
+
+            entity.Property(p => p.Status).HasMaxLength(20);
+            entity.Property(p => p.Currency).HasMaxLength(3);
+            entity.Property(p => p.TransactionId).HasMaxLength(100);
+            entity.Property(p => p.FailureReason).HasMaxLength(500);
+            entity.Property(p => p.Amount).HasPrecision(18, 2);
+
+            entity.HasOne(p => p.WarehouseOrder)
+                .WithMany()
+                .HasForeignKey(p => p.WarehouseOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

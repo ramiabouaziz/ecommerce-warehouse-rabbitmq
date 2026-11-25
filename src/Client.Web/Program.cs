@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using OnlineStore.Web.Hubs;
 using OnlineStore.Web.Repositories;
+using Shared.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-US");
@@ -87,6 +88,16 @@ builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IStoreEmailSender, StoreEmailSender>();
 builder.Services.AddScoped<DevelopmentAccess>();
+// RabbitMQ: settings come from configuration (credentials from user-secrets, never from Git).
+var rabbitSettings = new RabbitMqSettings();
+builder.Configuration.GetSection(RabbitMqSettings.SectionName).Bind(rabbitSettings);
+builder.Services.AddSingleton(rabbitSettings);
+builder.Services.AddSingleton<RabbitMqPublisher>();
+if (builder.Configuration["Integration:Transport"] == "RabbitMq")
+{
+    builder.Services.AddHostedService<OutboxDispatcher>();
+    builder.Services.AddHostedService<StoreMessageConsumer>();
+}
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
