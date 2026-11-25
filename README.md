@@ -1,163 +1,134 @@
 # E-Commerce Store + Warehouse Back-Office
 
-Advanced Programming project 2026–2027. This repository combines NOVA, the completed Member 1 storefront, with the existing warehouse starter. The two applications keep separate databases and will communicate through RabbitMQ once Member 3 implements the transport.
+Advanced Programming project, 2026-2027, Université Antonine. Two separate ASP.NET Core MVC applications, each with its own SQL Server database, that talk to each other only through RabbitMQ.
 
-| Project | Owner / current state |
+- **NOVA** (`src/Client.Web`) is the customer store: catalogue, cart, checkout with a test payment gateway, order tracking.
+- **Warehouse** (`src/Warehouse.Web`) is the back-office for staff: it receives orders, reserves stock, packs and ships them, and reports on activity.
+- **Shared.Contracts** holds the message classes both apps use. **Shared.Messaging** holds the RabbitMQ code (publisher, consumer, queue layout).
+
+Neither app reads the other's database or calls its URLs. If one app is stopped, the other keeps working and the messages wait in RabbitMQ.
+
+## How the two apps talk
+
+```
+ NOVA store                        RabbitMQ                       Warehouse
+ ----------                  ------------------                   ---------
+ order saved + outbox row    exchange commerce.events (topic)     inbox check, save order
+        |                                                                |
+        |-- store.order.placed.v1 ------> warehouse.orders.v1 ---------->|
+        |-- store.payment.result.v1 ----> (queue)                        |
+        |-- store.order.cancellation-requested.v1 / cancelled.v1 ------->|
+        |                                                                |
+        |<--------- store.updates.v1 <---- warehouse.order.status.v1 ----|
+        |<--------- (queue)          <---- warehouse.stock.changed.v1 ---|
+        |<---------                  <---- warehouse.product.updated.v1 -|
+ inbox check, update order,
+ SignalR push to the customer
+```
+
+### Message catalogue
+
+| Message | Direction | Routing key | Queue |
+|---|---|---|---|
+| OrderPlacedMessage | Store to Warehouse | `store.order.placed.v1` | `warehouse.orders.v1` |
+| PaymentResultMessage | Store to Warehouse | `store.payment.result.v1` | `warehouse.orders.v1` |
+| OrderCancellationRequestedMessage | Store to Warehouse | `store.order.cancellation-requested.v1` | `warehouse.orders.v1` |
+| OrderCancelledMessage (unpaid order) | Store to Warehouse | `store.order.cancelled.v1` | `warehouse.orders.v1` |
+| OrderStatusChangedMessage | Warehouse to Store | `warehouse.order.status.v1` | `store.updates.v1` |
+| StockChangedMessage | Warehouse to Store | `warehouse.stock.changed.v1` | `store.updates.v1` |
+| ProductUpdatedMessage | Warehouse to Store | `warehouse.product.updated.v1` | `store.updates.v1` |
+
+All messages go through one durable topic exchange, `commerce.events`. The warehouse queue is bound to `store.#` and the store queue to `warehouse.#`. Messages are JSON, camelCase, and carry a `MessageId`, a `CorrelationId` (the order or product id) and a version.
+
+`ProductUpdatedMessage` exists in the contracts and the store can consume it, but the warehouse does not publish it yet.
+
+### Reliability
+
+- **Outbox.** A business change and its outgoing message are saved in one database transaction. A background dispatcher then publishes unsent rows with publisher confirms and marks them sent only after the broker confirms. If the app crashes between the two steps, the message is still in the table.
+- **Inbox.** Each consumer records every `MessageId` it has handled and skips repeats. Delivery is at-least-once, so repeats are normal.
+- **Manual acknowledgement.** A message is acknowledged only after it was processed and saved. Prefetch is 1.
+- **Retry and dead letters.** A failed message goes to `*.retry.v1`, waits 10 seconds, and returns to the main queue. After 5 attempts, or immediately if the message is malformed, it goes to `*.dead.v1` with the reason in the headers.
+- **Order and staleness.** Status messages carry a per-order sequence number that only increases, and stock messages carry the absolute available quantity plus a version, so a late or repeated message cannot undo newer information. A payment result that arrives before its order is retried until the order exists.
+- **Business rules.** The warehouse never accepts an unpaid order. A customer cancellation of a paid order is only a request until the warehouse confirms it, and the warehouse refuses it once the order has shipped.
+
+## What each app does
+
+**NOVA store.** Registration and login (Customer role), 36 products in 6 categories with search, filters and sorting, guest and saved carts, addresses, wishlist, checkout with a dummy gateway (test card 4242 succeeds, 0002 is declined, 9995 is insufficient funds), order history with a live timeline, cancellation requests, receipts. Status changes appear without a refresh through SignalR. Full details are in [docs/STORE_SETUP.md](docs/STORE_SETUP.md), [HANDOFF.md](HANDOFF.md) and [INTEGRATION.md](INTEGRATION.md).
+
+**Warehouse.** Login with three roles: Admin (everything, creates Staff and Manager accounts), Manager (everything Staff can do, plus Reports), Staff (orders, stock and products). Product catalogue and inventory with on-hand, reserved and available quantities, stock receiving and adjustments with a movement history, and order handling: accept (reserves stock), start packing, ship (tracking number required), deliver, reject, cancel (releases the reserved stock). The dashboard and the Orders page update live through SignalR when an order arrives or changes. The Reports page has statistics, charts and export to Excel and PDF.
+
+## Status against the assignment
+
+| Feature | Status |
 |---|---|
-| `src/Client.Web` | Member 1: NOVA online store |
-| `src/Warehouse.Web` | Member 2: warehouse operations; existing starter preserved |
-| `src/Shared.Contracts` | Shared draft and proposed v1 messages; agreement required before transport |
-| `tests/OnlineStore.Tests` | Store unit and opt-in SQL integration tests |
+| Separate apps, own databases, no direct calls | Done |
+| Authentication and roles (Customer; Admin, Staff, Manager) | Done |
+| EF Core with SQL Server, migrations for both databases | Done |
+| RabbitMQ exchange, queues, routing keys | Done |
+| Shared contracts, 4+ message types, both directions | Done (7) |
+| Manual ack, retry, dead-letter queue, duplicate-safe consumers | Done and tested by hand |
+| BackgroundService consumers | Done in both apps |
+| SignalR: customer status, admin dashboard | Done |
+| Reporting with charts and PDF/Excel export | Done |
+| Validation, error handling, message logging | Done |
+| Payment gateway (dummy) with result message | Done |
+| Outbox pattern (bonus) | Done in both apps |
+| Product CRUD in the warehouse, `ProductUpdated` publishing | Not done |
+| External AI or data API | Not done |
+| Docker Compose for everything, health checks, publisher/consumer unit tests (bonus) | Not done. Compose currently starts RabbitMQ only |
 
-Member 3 owns reporting and RabbitMQ integration. See [integration verification](docs/INTEGRATION_VERIFICATION.md) for the tests rerun against this combined checkout.
+## Running it
 
-## NOVA storefront
+Requirements: .NET 10 SDK, SQL Server LocalDB, Docker Desktop.
 
-Customer storefront using **ASP.NET Core MVC / .NET 10**, Razor, bundled Bootstrap 5.3.6, custom CSS and vanilla JavaScript. EF Core and Identity use **SQL Server LocalDB**, database **OnlineStoreDb**, instance **(localdb)\MSSQLLocalDB**. There is no npm frontend build.
+1. Start RabbitMQ from the repo root: `docker compose up -d`. The management page is http://localhost:15672 (user and password `guest`).
+2. Create the databases. The store's steps are in [docs/STORE_SETUP.md](docs/STORE_SETUP.md). For the warehouse, run `dotnet ef database update --project src/Warehouse.Web`. The warehouse seeds its 36 products and stock on first start.
+3. Set the secrets for each app. Credentials never go into Git. Run these once per project, replacing `src/Client.Web` with `src/Warehouse.Web` for the second run:
 
-Start with [HANDOFF.md](HANDOFF.md), [the responsibility audit](docs/MEMBER1_AUDIT.md), [executed QA results](docs/QA_REPORT.md), and [INTEGRATION.md](INTEGRATION.md). Team ownership follows the repository mapping above. Older NOVA notes mention an external API feature; confirm that against the assignment before expanding scope.
+   ```powershell
+   dotnet user-secrets set "RabbitMq:UserName" "guest" --project src/Client.Web
+   dotnet user-secrets set "RabbitMq:Password" "guest" --project src/Client.Web
+   dotnet user-secrets set "Integration:Transport" "RabbitMq" --project src/Client.Web
+   ```
 
-## Run the existing project in VS Code
+   For the warehouse, also set `InitialAdmin:Email` and `InitialAdmin:Password`. They create the first Admin account.
+4. Start both apps in separate terminals:
 
-Open the folder containing `EcommerceWarehouse.slnx` and use the integrated PowerShell terminal. Required: .NET 10 SDK, SQL Server LocalDB, C# Dev Kit (`ms-dotnettools.csdevkit`) and C# (`ms-dotnettools.csharp`). Verify these prerequisites on your machine; no Codex installation is required.
+   ```powershell
+   dotnet run --project src/Client.Web --launch-profile https
+   dotnet run --project src/Warehouse.Web
+   ```
 
-```powershell
-dotnet --list-sdks
-dotnet restore EcommerceWarehouse.slnx
-dotnet build EcommerceWarehouse.slnx -c Release --no-restore
-.\scripts\Run.ps1
-```
+   The store is at https://localhost:7143 and the warehouse at https://localhost:53006.
 
-Open **https://localhost:7143**. HTTP 5143 redirects to HTTPS. Authentication, guest-session and antiforgery cookies require HTTPS. On a new machine, trust its development certificate using `dotnet dev-certs https --trust`.
+Without `Integration:Transport` set to `RabbitMq`, each app runs on its own: the store keeps its outbox rows and does not publish them.
 
-`Run.ps1` disables demo seeding by default and does not run migrations. Keep this checkout's existing database and connection string. Equivalent direct launch:
+## Trying the full round trip
 
-```powershell
-dotnet run --project src/Client.Web --launch-profile https -- --DevelopmentTools:SeedDemoData=false
-```
+1. In the store, add a product to the bag and place a test order with the Success card.
+2. In the warehouse, the order appears on the dashboard without a refresh. Open it and click Accept Order and Reserve Stock, then Start Packing, then Mark as Shipped with a tracking number, then Mark as Delivered.
+3. In the store, open the order and watch the timeline move through each step.
 
-The app checks for the schema; it does not create/migrate it automatically. It creates the Customer role only if missing. The committed Development configuration and run script both disable demo seeding by default. Only the explicit new-install command below enables it.
+**Offline test.** Stop the warehouse, place an order in the store, and look at `warehouse.orders.v1` in the RabbitMQ page: the messages are waiting. Start the warehouse again and they are processed within seconds. Then stop the store, ship an order from the warehouse, and start the store again: `store.updates.v1` drains and the timeline catches up.
 
-## First installation on another machine
+**Cancellation.** Place an order, accept it in the warehouse, then click Request cancellation in the store. The warehouse cancels it, the reserved stock goes back, and the store shows Cancelled. The store only offers this up to the Accepted stage.
 
-1. Install .NET 10 SDK and SQL Server LocalDB, or use your team's SQL Server instance. SSMS is an optional management application, not the database engine.
-2. Run restore/build above. `global.json` allows newer .NET 10 feature bands. EF/Identity and the local EF tool are pinned to 10.0.15.
-3. The committed connection uses Windows authentication, `(localdb)\MSSQLLocalDB`, and `OnlineStoreDb`. For another server, set a local user-secret override without committing credentials:
+## Repository layout
 
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=YOUR_INSTANCE;Database=OnlineStoreDb;Trusted_Connection=True;TrustServerCertificate=True" --project src/Client.Web
-```
-
-4. **Only for an intentionally new installation**, choose one initialization route: run `Database/OnlineStore_Schema_and_Seed.sql` in SSMS against the intended instance, or apply the supplied initial migration and seed once:
-
-```powershell
-dotnet tool restore
-dotnet ef database update --project src/Client.Web --startup-project src/Client.Web --configuration Release
-.\scripts\Run.ps1 -SeedDemoData
-```
-
-5. Use `.\scripts\Run.ps1` subsequently. Do not reset an existing database to fix connection problems. User secrets and `ConnectionStrings__DefaultConnection` override JSON. The app never substitutes SQLite or another provider.
-
-## Build and test
-
-Use **PowerShell 7** for HTTP QA scripts. Node 22+ runs dependency-free frontend tests only; it is not needed to run the website.
-
-```powershell
-dotnet build EcommerceWarehouse.slnx -c Release
-$env:NOVASTORE_TEST_SQL = 'Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true'
-dotnet test EcommerceWarehouse.slnx -c Release --no-build
-node --test tests/frontend.test.cjs
-```
-
-SQL tests create unique `NovaStoreTests_<guid>` databases and remove only those generated databases. CREATE DATABASE permission is needed. Without `NOVASTORE_TEST_SQL`, SQL tests are explicitly skipped; skipped is not passed.
-
-Run real HTTP acceptance tests with a fresh, seeded QA database:
-
-```powershell
-.\scripts\Start-QA.ps1
-try {
-    .\scripts\Test-Storefront.ps1
-    .\scripts\Test-ProductPhotos.ps1 -BaseUrl https://localhost:7243
-} finally {
-    .\scripts\Stop-QA.ps1
-}
-```
-
-`Start-QA.ps1` starts a hidden process at HTTPS 7243 / HTTP 5243 using a per-process database override. It never edits configuration files. The acceptance script refuses to run without generated QA metadata. Use a fresh QA session for each complete run so authentication limits and stock fixtures start cleanly. For manual QA, keep the instance running until finished, then call `Stop-QA.ps1`. Synthetic login details in `artifacts/qa/browser-fixture.json` are disposable test data.
-
-`scripts/Validate-Project.ps1` runs restore, build/analyzers, tests, JS syntax checks and EF model consistency. It does not apply migrations unless explicitly passed `-CreateDatabase`. Its `-Clean` option removes only project bin/obj directories and uses a fresh temporary NuGet cache. Stop running store processes before cleaning/building.
-
-No ESLint/stylelint pipeline existed. C# analyzers, JavaScript parsing, behavior tests and browser inspection provide the current checks. No runtime or npm dependencies were added.
-
-## Features and demo data
-
-| Area | Routes / behavior |
+| Path | Contents |
 |---|---|
-| Catalogue | `/Catalog`, `/products/{slug}`; category/brand/price/stock filters, search suggestions, sorting, pagination, gallery |
-| Account | Register/login/logout, remembered login, lockout, profile and password change/recovery |
-| Saved items | `/Addresses` with owner/default rules; `/Wishlist` |
-| Bag | `/Cart`; guest session, signed-in SQL cart, login merge, AJAX quantities and mini-bag |
-| Checkout | Server prices, shipping/tax, mock payment, idempotency, stock reservations, retry |
-| Orders | `/Orders`; owner-scoped details/receipt, timeline, cancellation request/refund, live notifications |
-| Local simulator | `/Dev`, `/Dev/Outbox`, `/Dev/Emails`; Development + loopback + authenticated owner only |
+| `src/Client.Web` | NOVA store |
+| `src/Warehouse.Web` | Warehouse back-office |
+| `src/Shared.Contracts` | Message classes and routing keys |
+| `src/Shared.Messaging` | RabbitMQ publisher, consumer, queue layout |
+| `tests/OnlineStore.Tests` | Store tests (the messaging code has none yet) |
+| `Database` | Store schema, seed data, product photo records |
+| `docs` | Architecture, QA report, store setup |
 
-Fresh fixtures contain 6 categories, 36 fictional products, two customers and three sample orders. Demo accounts `demo@nova.local` and `alex@nova.local` use `NovaDemo!2026`. Existing accounts are not reset by this handoff.
+## Team
 
-Mock cards: `4242 4242 4242 4242` succeeds, `4000 0000 0000 0002` declines, `4000 0000 0000 9995` reports insufficient funds. Use the fill buttons, a future expiry and CVC `123`. Never enter real payment data. The app stores the reference/outcome, brand and last four digits, not PAN/CVC.
+Member 1: NOVA store. Member 2: warehouse operations. Member 3: RabbitMQ integration, reliability layer, warehouse order handling and reporting.
 
-Demo amounts: USD; standard shipping $6, free from $100; express $12; illustrative tax 5% of subtotal (not a tax-law claim). Paid cancellation awaits warehouse confirmation. Development emails are stored locally; real SMTP delivery needs separate configuration. Outbox messages remain Pending until Member 3 adds transport.
+## Third-party components
 
-## Design and photography
-
-`wwwroot/css/site.css` retains layout primitives. `design-system.css`, loaded afterward, owns refreshed tokens, typography, surfaces, controls and responsive refinements. NOVA green/cream branding, Manrope/DM Sans with system fallbacks, routes and page structure remain. Light/dark modes, visible focus, reduced motion and print receipts are supported.
-
-All 72 product WebPs remain local: 36 photographs plus one detail crop each. Fictional products use clearly disclosed representative photos. Preserve [photo credits](src/Client.Web/wwwroot/assets/products/photo-credits.html), the source/license manifest and captions. No new photographs/licenses were introduced during this redesign. Google Fonts is optional; system fonts work without it.
-
-## Folder map
-
-```text
-src/Client.Web/
-  Controllers/          MVC HTTP endpoints
-  Domain/               Entities and statuses
-  Data/                 EF mappings, initial migration, SQL
-  Services/             Cart, orders, pricing, customer and message handlers
-  Repositories/         Product and owner-scoped order queries
-  ViewModels/           Request validation and page models
-  Views/                Razor screens and shared components
-  wwwroot/              CSS, JS, Bootstrap and licensed local photos
-src/Warehouse.Web/      Existing warehouse starter, own future database
-src/Shared.Contracts/   Original draft messages plus seven proposed v1 store contracts
-tests/                  xUnit/SQL tests and Node frontend tests
-scripts/                Run, validate, isolated QA, image/data checks
-Database/               Installation SQL and catalogue/photo manifests
-docs/                   Architecture, audit, QA report and evidence
-artifacts/qa/           Ignored temporary QA process/log/fixture metadata
-```
-
-## Warehouse and RabbitMQ
-
-Keep the existing Compose configuration. From the repository root:
-
-```powershell
-docker compose up -d
-dotnet run --project src/Warehouse.Web --urls http://localhost:5244
-```
-
-The warehouse starter responds at **http://localhost:5244**. Its operations/reporting UI is still team work. RabbitMQ management is **http://localhost:15672**, with local defaults `guest` / `guest`; override `RABBITMQ_USER` and `RABBITMQ_PASS` in an uncommitted `.env` as appropriate. Starting the broker alone does not dispatch NOVA's outbox: the publisher and consumers remain to be implemented.
-
-`Shared.Contracts/Messages.cs` retains the team's four original draft records. NOVA's seven proposed v1 contracts live in `StoreMessages.cs`, with routing keys in `MessageNames.cs`. These are distinct types, not interchangeable wire formats (including integer versus GUID product IDs). Agree on one versioned protocol before integrating the warehouse. See INTEGRATION.md.
-
-The store keeps its `OnlineStore.Web` namespace and assembly name inside `Client.Web`; this preserves embedded migration SQL, existing type references and launch scripts. Use `EcommerceWarehouse.slnx` as the single team solution.
-
-## Troubleshooting
-
-- SDK/NETSDK1045: install .NET 10 SDK and reopen the terminal; do not retarget the project.
-- NuGet timeouts: retry restore with connectivity. The clean audited restore recovered after two interrupted downloads without package changes.
-- LocalDB connection: check `sqllocaldb info MSSQLLocalDB`, the Windows identity, and configuration overrides. Preserve database and connection settings.
-- Schema not ready: check the intended database; initialize only a deliberate new installation. Do not add a second initial migration.
-- EF tool unavailable: run `dotnet tool restore`. Use `--configuration Release`; EF's `-c` selects a DbContext.
-- Locked build output: stop the running store/QA process. `Stop-QA.ps1` targets only its recorded QA executable and generated database.
-- Cookie/login failure: use HTTPS and a trusted development certificate.
-- Queued orders: the real publisher belongs to Member 3. `/Dev` exercises local handlers and is not RabbitMQ.
-
-Cross-engine browser/screen-reader checks and the warehouse/broker round trip remain team acceptance work; see HANDOFF.md for the exact limits.
+Bootstrap 5.3.6 (store) and the Microsoft SignalR JavaScript client 8.0.29 (warehouse, `src/Warehouse.Web/wwwroot/lib/signalr`) are bundled under the MIT license. Product photographs and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
