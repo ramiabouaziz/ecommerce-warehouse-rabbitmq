@@ -12,7 +12,7 @@
     </div>
 </div>
 
-<div class="stats-grid">
+<div class="stats-grid" data-live="order-stats">
     <div class="stat-card">
         <span class="stat-label">Total Orders</span>
         <strong class="stat-value">@Model.TotalOrders</strong>
@@ -87,6 +87,7 @@
         </div>
     </form>
 
+    <div data-live="order-table">
     @if (!Model.Orders.Any())
     {
         <div class="empty-state">
@@ -141,4 +142,5 @@
             </table>
         </div>
     }
+    </div>
 </div>

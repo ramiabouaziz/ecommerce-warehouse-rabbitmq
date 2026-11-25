@@ -1,3 +1,4 @@
+using Warehouse.Web.Hubs;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ using Warehouse.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<DashboardNotifier>();
 
 builder.Services.AddDbContext<WarehouseDbContext>(options =>
     options.UseSqlServer(
@@ -66,6 +69,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDefaultControllerRoute();
+app.MapHub<DashboardHub>("/hubs/dashboard");
 
 // Seed Identity roles and administrator.
 await IdentitySeeder.SeedRolesAsync(app.Services);
