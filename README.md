@@ -79,7 +79,7 @@ All messages go through one durable topic exchange, `commerce.events`. The wareh
 
 ## Running it
 
-Requirements: .NET 10 SDK, SQL Server LocalDB, Docker Desktop.
+Requirements: .NET 10 SDK, SQL Server LocalDB, Docker Desktop. A fuller step-by-step guide with troubleshooting is in [docs/SETUP.md](docs/SETUP.md).
 
 1. Start RabbitMQ from the repo root: `docker compose up -d`. The management page is http://localhost:15672 (user and password `guest`).
 2. Create the databases. The store's steps are in [docs/STORE_SETUP.md](docs/STORE_SETUP.md). For the warehouse, run `dotnet ef database update --project src/Warehouse.Web`. The warehouse seeds its 36 products and stock on first start.
