@@ -45,6 +45,13 @@ builder.Services.AddScoped<WarehouseMessageHandler>();
 builder.Services.AddScoped<OutboxStager>();
 builder.Services.AddScoped<OrderFulfilmentService>();
 
+// Gemini (AI restock advice): the API key comes from user-secrets, never from Git.
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
+builder.Services.AddHttpClient<RestockAdviceService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 if (builder.Configuration["Integration:Transport"] == "RabbitMq")
 {
     builder.Services.AddSingleton<RabbitMqPublisher>();

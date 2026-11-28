@@ -1,5 +1,6 @@
 
 using Warehouse.Web.Models;
+using Warehouse.Web.Services;
 
 namespace Warehouse.Web.ViewModels;
 
@@ -33,6 +34,9 @@ public class WarehouseReportViewModel
 
     public List<string> StockMovementLabels { get; set; } = [];
     public List<int> StockMovementValues { get; set; } = [];
+
+    // AI restock advice (null until the user asks for it)
+    public RestockAdviceResult? RestockAdvice { get; set; }
 
     // Summary tables
     public List<Inventory> InventoryItems { get; set; } = [];

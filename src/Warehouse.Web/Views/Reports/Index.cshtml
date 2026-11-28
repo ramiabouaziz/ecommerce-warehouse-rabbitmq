@@ -102,6 +102,33 @@
 
 </div>
 
+<div class="content-card">
+    <div class="card-header">
+        <div>
+            <h2>Restock advice</h2>
+            <p>An AI summary of what to reorder, based on current stock and the last 30 days of sales.</p>
+        </div>
+
+        <form asp-controller="Reports" asp-action="RestockAdvice" method="post" id="restock-form"
+              onsubmit="var b = document.getElementById('restock-button'); b.disabled = true; b.textContent = 'Asking Gemini...';">
+            <button type="submit" class="btn btn-primary" id="restock-button">Get restock advice</button>
+        </form>
+    </div>
+
+    @if (Model.RestockAdvice is not null)
+    {
+        <p>
+            <strong>Source:</strong>
+            @(Model.RestockAdvice.FromGemini ? "Gemini AI" : "Rule-based fallback")
+            @if (!string.IsNullOrEmpty(Model.RestockAdvice.Note))
+            {
+                <span>(@Model.RestockAdvice.Note)</span>
+            }
+        </p>
+        <div style="white-space: pre-wrap;">@Model.RestockAdvice.Text</div>
+    }
+</div>
+
 <div class="content-card report-chart-card">
     <div class="card-header">
         <div>

@@ -6,6 +6,7 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using Warehouse.Web.Data;
+using Warehouse.Web.Services;
 using Warehouse.Web.ViewModels;
 using ClosedXML.Excel;
 
@@ -15,10 +16,12 @@ namespace Warehouse.Web.Controllers;
 public class ReportsController : Controller
 {
     private readonly WarehouseDbContext _context;
+    private readonly RestockAdviceService _restockAdvice;
 
-    public ReportsController(WarehouseDbContext context)
+    public ReportsController(WarehouseDbContext context, RestockAdviceService restockAdvice)
     {
         _context = context;
+        _restockAdvice = restockAdvice;
     }
 
     [HttpGet]
@@ -183,6 +186,17 @@ public class ReportsController : Controller
         var model = await GetReportDataAsync();
 
         return View(model);
+    }
+
+    // Asks the AI (or the rule-based fallback) for restock advice, then shows the normal report page.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestockAdvice(CancellationToken cancellationToken)
+    {
+        var model = await GetReportDataAsync();
+        model.RestockAdvice = await _restockAdvice.GetAdviceAsync(cancellationToken);
+
+        return View("Index", model);
     }
 
     public async Task<IActionResult> ExportPdf()
