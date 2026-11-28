@@ -10,11 +10,25 @@
         <h1>Product Catalog</h1>
         <p>Browse and search products synchronized from the online store.</p>
     </div>
-    <div class="catalog-count">
-        <strong>@Model.TotalProducts</strong>
-        <span>Total Products</span>
+    <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-controller="Products" asp-action="Create" class="btn btn-primary">
+                + Add product
+            </a>
+        }
+
+        <div class="catalog-count">
+            <strong>@Model.TotalProducts</strong>
+            <span>Total Products</span>
+        </div>
     </div>
 </div>
+
+@if (TempData["SuccessMessage"] is string productMessage)
+{
+    <div class="alert-success">@productMessage</div>
+}
 
 <div class="content-card">
     <div class="catalog-toolbar">
@@ -72,6 +86,7 @@
                         <th>Brand</th>
                         <th>Price</th>
                         <th>Status</th>
+                        <th></th>
                     </tr>
                 </thead>
 
@@ -124,6 +139,18 @@
                                     <span class="product-status inactive">
                                         Inactive
                                     </span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                                {
+                                    <a asp-controller="Products"
+                                       asp-action="Edit"
+                                       asp-route-id="@product.Id"
+                                       class="btn btn-secondary">
+                                        Edit
+                                    </a>
                                 }
                             </td>
                         </tr>

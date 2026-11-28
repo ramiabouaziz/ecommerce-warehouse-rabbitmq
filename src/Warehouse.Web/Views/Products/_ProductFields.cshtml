@@ -1,0 +1,71 @@
+@model Warehouse.Web.ViewModels.ProductFormViewModel
+
+@{
+    var isEdit = Model.Id != 0;
+}
+
+<div asp-validation-summary="ModelOnly"></div>
+
+<div class="form-group">
+    <label asp-for="Name">Product name</label>
+    <input asp-for="Name" class="form-control" placeholder="Example: Linen Throw Pillow" required maxlength="160" />
+    <span asp-validation-for="Name"></span>
+</div>
+
+<div class="form-group">
+    <label asp-for="Sku">SKU</label>
+    <input asp-for="Sku" class="form-control" placeholder="Example: NV-0037" readonly="@isEdit" required maxlength="60" pattern="[A-Za-z0-9._\-]+" title="Letters, numbers, dots, dashes or underscores only" />
+    <span asp-validation-for="Sku"></span>
+    @if (isEdit)
+    {
+        <small class="form-hint">The SKU cannot be changed because orders refer to it.</small>
+    }
+</div>
+
+<div class="form-group">
+    <label asp-for="CategoryId">Category</label>
+    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-control" required>
+        <option value="">Choose a category</option>
+    </select>
+    <span asp-validation-for="CategoryId"></span>
+</div>
+
+<div class="form-group">
+    <label asp-for="Brand">Brand</label>
+    <input asp-for="Brand" class="form-control" maxlength="80" />
+    <span asp-validation-for="Brand"></span>
+</div>
+
+<div class="form-group">
+    <label asp-for="Price">Price</label>
+    <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" max="100000" required />
+    <span asp-validation-for="Price"></span>
+</div>
+
+<div class="form-group">
+    <label asp-for="ImageUrl">Image path or link</label>
+    <input asp-for="ImageUrl" class="form-control" required maxlength="500" />
+    <span asp-validation-for="ImageUrl"></span>
+    <small class="form-hint">
+        Use a path that starts with /assets/ or an HTTPS link. The store rejects anything else.
+    </small>
+</div>
+
+<div class="form-group">
+    <label asp-for="Description">Description</label>
+    <textarea asp-for="Description" class="form-control" rows="4" maxlength="3000"></textarea>
+    <span asp-validation-for="Description"></span>
+</div>
+
+<div class="form-group">
+    <label asp-for="Specifications">Specifications</label>
+    <textarea asp-for="Specifications" class="form-control" rows="3" maxlength="2000"></textarea>
+    <span asp-validation-for="Specifications"></span>
+</div>
+
+<div class="form-group">
+    <label>
+        <input asp-for="IsActive" type="checkbox" />
+        Active (visible to customers in the store)
+    </label>
+</div>
