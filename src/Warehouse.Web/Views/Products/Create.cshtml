@@ -1,0 +1,37 @@
+@model Warehouse.Web.ViewModels.ProductFormViewModel
+
+@{
+    ViewData["Title"] = "Add Product";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Add Product</h1>
+        <p>Create a product. It is sent to the online store as soon as you save.</p>
+    </div>
+
+    <a asp-controller="Products" asp-action="Index" class="btn btn-secondary">
+        ← Back to Catalog
+    </a>
+</div>
+
+<div class="content-card form-card">
+    <div class="card-header">
+        <h2>Product Details</h2>
+        <p>New products start with zero stock. Add stock in Stock Operations.</p>
+    </div>
+
+    <div class="form-body">
+        <form asp-controller="Products" asp-action="Create" method="post">
+            <partial name="_ProductFields" model="Model" />
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create Product</button>
+
+                <a asp-controller="Products" asp-action="Index" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
