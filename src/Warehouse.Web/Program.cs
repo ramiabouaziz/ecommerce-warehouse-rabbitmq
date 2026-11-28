@@ -1,4 +1,5 @@
 using Warehouse.Web.Hubs;
+using Warehouse.Web.Repositories;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,8 @@ builder.Services.AddSingleton(rabbitSettings);
 builder.Services.AddScoped<WarehouseMessageHandler>();
 builder.Services.AddScoped<OutboxStager>();
 builder.Services.AddScoped<OrderFulfilmentService>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<ProductService>();
 
 // Gemini (AI restock advice): the API key comes from user-secrets, never from Git.
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
