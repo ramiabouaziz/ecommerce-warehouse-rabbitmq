@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
@@ -92,6 +93,11 @@ builder.Services.AddScoped<DevelopmentAccess>();
 var rabbitSettings = new RabbitMqSettings();
 builder.Configuration.GetSection(RabbitMqSettings.SectionName).Bind(rabbitSettings);
 builder.Services.AddSingleton(rabbitSettings);
+
+// Health checks, shown at /health.
+builder.Services.AddHealthChecks()
+    .AddCheck<DbContextHealthCheck<StoreDbContext>>("database")
+    .AddCheck<RabbitMqHealthCheck>("rabbitmq");
 builder.Services.AddSingleton<RabbitMqPublisher>();
 if (builder.Configuration["Integration:Transport"] == "RabbitMq")
 {
@@ -128,6 +134,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthResponse.WriteAsync }).AllowAnonymous();
 app.MapHub<OrderHub>("/hubs/orders");
 // Member 3 registers their transport/BackgroundService in this composition root later.
 // No HTTP endpoint accepts warehouse updates; only the trusted in-process consumer or local simulator calls the handlers.

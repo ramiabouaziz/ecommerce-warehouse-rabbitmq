@@ -23,7 +23,7 @@
     </div>
 
     <div class="form-body">
-        <form asp-controller="Staff" asp-action="Create" method="post">
+        <form data-client-validate asp-controller="Staff" asp-action="Create" method="post">
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="All"></div>
@@ -33,6 +33,9 @@
                 <input asp-for="Email"
                        class="form-control"
                        type="email"
+                       required
+                       maxlength="256"
+                       data-label="Email"
                        placeholder="employee@warehouse.com" />
                 <span asp-validation-for="Email"></span>
             </div>
@@ -50,6 +53,12 @@
                 <label asp-for="Password">Temporary Password</label>
                 <input asp-for="Password"
                        class="form-control"
+                       required
+                       minlength="8"
+                       maxlength="100"
+                       pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
+                       title="At least 8 characters with an uppercase letter, a lowercase letter, a number and a special character."
+                       data-label="Password"
                        placeholder="Enter a secure password" />
                 <span asp-validation-for="Password"></span>
                 <small class="form-hint">

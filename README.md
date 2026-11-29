@@ -40,7 +40,7 @@ Neither app reads the other's database or calls its URLs. If one app is stopped,
 
 All messages go through one durable topic exchange, `commerce.events`. The warehouse queue is bound to `store.#` and the store queue to `warehouse.#`. Messages are JSON, camelCase, and carry a `MessageId`, a `CorrelationId` (the order or product id) and a version.
 
-`ProductUpdatedMessage` exists in the contracts and the store can consume it, but the warehouse does not publish it yet.
+The warehouse publishes `ProductUpdatedMessage` whenever a product is created, edited, activated or deactivated. Each product carries a `CatalogVersion`, and the store ignores any update that is not newer than the one it has.
 
 ### Reliability
 
@@ -73,9 +73,18 @@ All messages go through one durable topic exchange, `commerce.events`. The wareh
 | Validation, error handling, message logging | Done |
 | Payment gateway (dummy) with result message | Done |
 | Outbox pattern (bonus) | Done in both apps |
-| Product CRUD in the warehouse, `ProductUpdated` publishing | Not done |
-| External AI or data API | Not done |
-| Docker Compose for everything, health checks, publisher/consumer unit tests (bonus) | Not done. Compose currently starts RabbitMQ only |
+| Product CRUD in the warehouse, `ProductUpdated` publishing | Done |
+| Service and repository layers | Done in both apps. In the warehouse only the Reports controller still queries the DbContext directly |
+| Health checks (bonus) | Done: `/health` on both apps checks the database and RabbitMQ |
+| Unit tests for messaging (bonus) | Done: routing keys, envelope, malformed-message rules, queue layout (`tests/OnlineStore.Tests/MessagingTests.cs`) |
+| External AI API | Done (Gemini restock advice on the Reports page, with a rule-based fallback) |
+| Docker Compose for everything (bonus) | Not done. Compose currently starts RabbitMQ only |
+
+## How the code is layered
+
+Both apps follow controller, service, repository. The controller handles the web request and returns a view. The service holds the business rules. The repository is the only class that writes database queries.
+
+In the store this is `Controllers`, `Services` and `Repositories` (`IProductRepository`, `IOrderRepository`). The warehouse has the same layers. Products use `ProductService` and `ProductRepository`. Stock levels, stock movements and stock operations use `InventoryService` and `InventoryRepository`. Orders are read through `OrderQueryService` and `OrderRepository`, and changed by `OrderFulfilmentService`. The dashboard numbers come from `DashboardService`, and the AI advice from `RestockAdviceService`. The Reports controller is the one exception: it still runs its read-only aggregation queries and the Excel and PDF exports against `WarehouseDbContext` directly.
 
 ## Running it
 
@@ -123,7 +132,7 @@ Without `Integration:Transport` set to `RabbitMq`, each app runs on its own: the
 | `src/Shared.Messaging` | RabbitMQ publisher, consumer, queue layout |
 | `tests/OnlineStore.Tests` | Store tests (the messaging code has none yet) |
 | `Database` | Store schema, seed data, product photo records |
-| `docs` | Architecture, QA report, store setup |
+| `docs` | Setup guides, architecture, QA report, [presentation guide](docs/PRESENTATION.md) |
 
 ## Team
 
@@ -131,4 +140,4 @@ Member 1: NOVA store. Member 2: warehouse operations. Member 3: RabbitMQ integra
 
 ## Third-party components
 
-Bootstrap 5.3.6 (store) and the Microsoft SignalR JavaScript client 8.0.29 (warehouse, `src/Warehouse.Web/wwwroot/lib/signalr`) are bundled under the MIT license. Product photographs and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Bootstrap 5.3.6 (store), the Microsoft SignalR JavaScript client 8.0.29 (warehouse, `src/Warehouse.Web/wwwroot/lib/signalr`) and Chart.js 4.6.2 (warehouse, `src/Warehouse.Web/wwwroot/lib/chartjs`) are bundled under the MIT license, so the apps need no internet connection for scripts. Product photographs and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

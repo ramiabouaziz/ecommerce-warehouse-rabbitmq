@@ -8,13 +8,13 @@
 
 <div class="form-group">
     <label asp-for="Name">Product name</label>
-    <input asp-for="Name" class="form-control" placeholder="Example: Linen Throw Pillow" required maxlength="160" />
+    <input asp-for="Name" class="form-control" placeholder="Example: Linen Throw Pillow" required maxlength="160" data-label="Product name" />
     <span asp-validation-for="Name"></span>
 </div>
 
 <div class="form-group">
     <label asp-for="Sku">SKU</label>
-    <input asp-for="Sku" class="form-control" placeholder="Example: NV-0037" readonly="@isEdit" required maxlength="60" pattern="[A-Za-z0-9._\-]+" title="Letters, numbers, dots, dashes or underscores only" />
+    <input asp-for="Sku" class="form-control" placeholder="Example: NV-0037" readonly="@isEdit" required maxlength="60" pattern="[A-Za-z0-9._\-]+" title="Letters, numbers, dots, dashes or underscores only" data-label="SKU" />
     <span asp-validation-for="Sku"></span>
     @if (isEdit)
     {
@@ -24,7 +24,7 @@
 
 <div class="form-group">
     <label asp-for="CategoryId">Category</label>
-    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-control" required>
+    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-control" required data-label="Category">
         <option value="">Choose a category</option>
     </select>
     <span asp-validation-for="CategoryId"></span>
@@ -38,13 +38,13 @@
 
 <div class="form-group">
     <label asp-for="Price">Price</label>
-    <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" max="100000" required />
+    <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" max="100000" required data-label="Price" />
     <span asp-validation-for="Price"></span>
 </div>
 
 <div class="form-group">
     <label asp-for="ImageUrl">Image path or link</label>
-    <input asp-for="ImageUrl" class="form-control" required maxlength="500" />
+    <input asp-for="ImageUrl" class="form-control" required maxlength="500" data-image-path data-label="Image" />
     <span asp-validation-for="ImageUrl"></span>
     <small class="form-hint">
         Use a path that starts with /assets/ or an HTTPS link. The store rejects anything else.

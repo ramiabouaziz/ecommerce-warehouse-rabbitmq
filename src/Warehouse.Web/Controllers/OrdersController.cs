@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Warehouse.Web.Data;
 using Warehouse.Web.Services;
 using Warehouse.Web.ViewModels;
 
@@ -10,14 +8,14 @@ namespace Warehouse.Web.Controllers;
 [Authorize]
 public class OrdersController : Controller
 {
-    private readonly WarehouseDbContext _context;
+    private readonly OrderQueryService _orders;
     private readonly OrderFulfilmentService _fulfilment;
 
     public OrdersController(
-        WarehouseDbContext context,
+        OrderQueryService orders,
         OrderFulfilmentService fulfilment)
     {
-        _context = context;
+        _orders = orders;
         _fulfilment = fulfilment;
     }
 
@@ -25,45 +23,7 @@ public class OrdersController : Controller
         string? search,
         string? status)
     {
-        var query = _context.Orders
-            .Include(o => o.Items)
-            .AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            search = search.Trim();
-
-            query = query.Where(o =>
-                o.OrderNumber.Contains(search) ||
-                o.CustomerName.Contains(search) ||
-                o.CustomerEmail.Contains(search));
-        }
-
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            query = query.Where(o => o.Status == status);
-        }
-
-        var orders = await query
-            .OrderByDescending(o => o.CreatedAtUtc)
-            .ToListAsync();
-
-        var model = new OrderListViewModel
-        {
-            Orders = orders,
-            Search = search,
-            Status = status,
-            TotalOrders = orders.Count,
-            PendingOrders = orders.Count(o => o.Status == "Pending"),
-
-            // "Processing" on the screens now means Accepted or Packing.
-            ProcessingOrders = orders.Count(o =>
-                o.Status == "Accepted" || o.Status == "Packing"),
-
-            ShippedOrders = orders.Count(o => o.Status == "Shipped"),
-            DeliveredOrders = orders.Count(o => o.Status == "Delivered"),
-            CancelledOrders = orders.Count(o => o.Status == "Cancelled")
-        };
+        var model = await _orders.GetListAsync(search, status);
 
         return View(model);
     }
@@ -71,10 +31,7 @@ public class OrdersController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var order = await _context.Orders
-            .Include(o => o.Items)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(o => o.Id == id);
+        var order = await _orders.GetAsync(id);
 
         if (order == null)
         {
