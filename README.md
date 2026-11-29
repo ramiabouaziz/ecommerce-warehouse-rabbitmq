@@ -74,15 +74,17 @@ The warehouse publishes `ProductUpdatedMessage` whenever a product is created, e
 | Payment gateway (dummy) with result message | Done |
 | Outbox pattern (bonus) | Done in both apps |
 | Product CRUD in the warehouse, `ProductUpdated` publishing | Done |
-| Service and repository layers | Store: done. Warehouse: done for products and order fulfilment, other controllers still use the DbContext directly |
+| Service and repository layers | Done in both apps. In the warehouse only the Reports controller still queries the DbContext directly |
+| Health checks (bonus) | Done: `/health` on both apps checks the database and RabbitMQ |
+| Unit tests for messaging (bonus) | Done: routing keys, envelope, malformed-message rules, queue layout (`tests/OnlineStore.Tests/MessagingTests.cs`) |
 | External AI API | Done (Gemini restock advice on the Reports page, with a rule-based fallback) |
-| Docker Compose for everything, health checks, publisher/consumer unit tests (bonus) | Not done. Compose currently starts RabbitMQ only |
+| Docker Compose for everything (bonus) | Not done. Compose currently starts RabbitMQ only |
 
 ## How the code is layered
 
 Both apps follow controller, service, repository. The controller handles the web request and returns a view. The service holds the business rules. The repository is the only class that writes database queries.
 
-In the store this is `Controllers`, `Services` and `Repositories` (`IProductRepository`, `IOrderRepository`). In the warehouse the products feature has the same three layers: `ProductsController`, `ProductService`, `ProductRepository`. Order handling lives in `OrderFulfilmentService`, and the AI advice in `RestockAdviceService`. The other warehouse controllers (inventory, stock operations, stock history, reports, home) still query `WarehouseDbContext` directly. EF Core's context already behaves like a repository, so we added the extra layer where a feature has real business rules.
+In the store this is `Controllers`, `Services` and `Repositories` (`IProductRepository`, `IOrderRepository`). The warehouse has the same layers. Products use `ProductService` and `ProductRepository`. Stock levels, stock movements and stock operations use `InventoryService` and `InventoryRepository`. Orders are read through `OrderQueryService` and `OrderRepository`, and changed by `OrderFulfilmentService`. The dashboard numbers come from `DashboardService`, and the AI advice from `RestockAdviceService`. The Reports controller is the one exception: it still runs its read-only aggregation queries and the Excel and PDF exports against `WarehouseDbContext` directly.
 
 ## Running it
 

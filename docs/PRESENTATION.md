@@ -65,13 +65,15 @@ Orders and stock history point at products. Deactivating keeps that history vali
 **How does the AI feature work, and what if it fails?**
 `RestockAdviceService` collects the lowest-stock products and their last 30 days of sales, sends that table to the Gemini API, and shows the answer. With no key, a timeout or a bad response it builds a rule-based answer instead and labels it as the fallback. Low stock is 5 or fewer available units.
 
-**Why does the warehouse only have a repository for products?**
-Controller, service and repository are in place for products, and order handling sits in a service. Other pages are simple reads where EF Core's context already acts as a repository. Say so directly instead of defending it: it is a gap against "service and repository layers in each backend", and moving the rest follows the same pattern.
+**Why do you have repositories on top of EF Core?**
+The controller deals with the web request, the service holds the business rules (for example, stock cannot drop below the reserved quantity), and the repository is the only place with database queries. That makes the rules readable and testable without a database. EF Core's context already acts as a repository, so some people skip the extra layer; we kept it because the assignment asks for it. The one exception is the Reports controller, which only runs read-only aggregation queries and exports.
 
 ## What is not done
 
 State these before they are asked.
 
 - Docker Compose starts RabbitMQ only, not the two apps.
-- There are no health-check endpoints.
-- The publisher and consumer have no automated tests. Their behavior was tested by hand and the results are in `docs/QA_REPORT.md`.
+- The Reports controller still queries the database context directly.
+- The messaging tests cover the contracts, routing keys, malformed-message rules and queue layout. The publisher and consumer against a live broker were tested by hand, and the results are in `docs/QA_REPORT.md`.
+
+Both apps answer `/health` with the database and RabbitMQ status, which is a quick thing to show if asked about monitoring.
