@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Warehouse.Web.Hubs;
 using Warehouse.Web.Repositories;
 
@@ -42,6 +43,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 var rabbitSettings = new RabbitMqSettings();
 builder.Configuration.GetSection(RabbitMqSettings.SectionName).Bind(rabbitSettings);
 builder.Services.AddSingleton(rabbitSettings);
+
+// Health checks, shown at /health.
+builder.Services.AddHealthChecks()
+    .AddCheck<DbContextHealthCheck<WarehouseDbContext>>("database")
+    .AddCheck<RabbitMqHealthCheck>("rabbitmq");
 builder.Services.AddScoped<WarehouseMessageHandler>();
 builder.Services.AddScoped<OutboxStager>();
 builder.Services.AddScoped<OrderFulfilmentService>();
@@ -79,6 +85,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDefaultControllerRoute();
+app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthResponse.WriteAsync }).AllowAnonymous();
 app.MapHub<DashboardHub>("/hubs/dashboard");
 
 // Seed Identity roles and administrator.
