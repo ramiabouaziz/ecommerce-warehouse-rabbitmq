@@ -40,7 +40,7 @@ Neither app reads the other's database or calls its URLs. If one app is stopped,
 
 All messages go through one durable topic exchange, `commerce.events`. The warehouse queue is bound to `store.#` and the store queue to `warehouse.#`. Messages are JSON, camelCase, and carry a `MessageId`, a `CorrelationId` (the order or product id) and a version.
 
-`ProductUpdatedMessage` exists in the contracts and the store can consume it, but the warehouse does not publish it yet.
+The warehouse publishes `ProductUpdatedMessage` whenever a product is created, edited, activated or deactivated. Each product carries a `CatalogVersion`, and the store ignores any update that is not newer than the one it has.
 
 ### Reliability
 
@@ -73,9 +73,16 @@ All messages go through one durable topic exchange, `commerce.events`. The wareh
 | Validation, error handling, message logging | Done |
 | Payment gateway (dummy) with result message | Done |
 | Outbox pattern (bonus) | Done in both apps |
-| Product CRUD in the warehouse, `ProductUpdated` publishing | Not done |
-| External AI or data API | Not done |
+| Product CRUD in the warehouse, `ProductUpdated` publishing | Done |
+| Service and repository layers | Store: done. Warehouse: done for products and order fulfilment, other controllers still use the DbContext directly |
+| External AI API | Done (Gemini restock advice on the Reports page, with a rule-based fallback) |
 | Docker Compose for everything, health checks, publisher/consumer unit tests (bonus) | Not done. Compose currently starts RabbitMQ only |
+
+## How the code is layered
+
+Both apps follow controller, service, repository. The controller handles the web request and returns a view. The service holds the business rules. The repository is the only class that writes database queries.
+
+In the store this is `Controllers`, `Services` and `Repositories` (`IProductRepository`, `IOrderRepository`). In the warehouse the products feature has the same three layers: `ProductsController`, `ProductService`, `ProductRepository`. Order handling lives in `OrderFulfilmentService`, and the AI advice in `RestockAdviceService`. The other warehouse controllers (inventory, stock operations, stock history, reports, home) still query `WarehouseDbContext` directly. EF Core's context already behaves like a repository, so we added the extra layer where a feature has real business rules.
 
 ## Running it
 
@@ -123,7 +130,7 @@ Without `Integration:Transport` set to `RabbitMq`, each app runs on its own: the
 | `src/Shared.Messaging` | RabbitMQ publisher, consumer, queue layout |
 | `tests/OnlineStore.Tests` | Store tests (the messaging code has none yet) |
 | `Database` | Store schema, seed data, product photo records |
-| `docs` | Architecture, QA report, store setup |
+| `docs` | Setup guides, architecture, QA report, [presentation guide](docs/PRESENTATION.md) |
 
 ## Team
 
