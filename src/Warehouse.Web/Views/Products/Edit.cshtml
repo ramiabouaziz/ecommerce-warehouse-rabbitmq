@@ -22,7 +22,7 @@
     </div>
 
     <div class="form-body">
-        <form asp-controller="Products" asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <form data-client-validate asp-controller="Products" asp-action="Edit" asp-route-id="@Model.Id" method="post">
             <partial name="_ProductFields" model="Model" />
 
             <div class="form-actions">
