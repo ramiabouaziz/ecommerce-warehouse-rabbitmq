@@ -53,6 +53,11 @@ builder.Services.AddScoped<OutboxStager>();
 builder.Services.AddScoped<OrderFulfilmentService>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
+builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<OrderQueryService>();
+builder.Services.AddScoped<DashboardService>();
 
 // Gemini (AI restock advice): the API key comes from user-secrets, never from Git.
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));

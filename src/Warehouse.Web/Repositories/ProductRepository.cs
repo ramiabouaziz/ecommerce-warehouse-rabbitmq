@@ -52,6 +52,11 @@ public class ProductRepository : IProductRepository
         return _context.Products.FirstOrDefaultAsync(p => p.Id == id);
     }
 
+    public Task<int> CountAsync()
+    {
+        return _context.Products.CountAsync();
+    }
+
     public Task<bool> SkuExistsAsync(string sku)
     {
         return _context.Products.AnyAsync(p => p.Sku == sku);

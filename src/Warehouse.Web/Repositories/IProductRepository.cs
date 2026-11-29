@@ -17,6 +17,8 @@ public interface IProductRepository
     // Tracked copy, used when the caller is going to change the product and save it.
     Task<WarehouseProduct?> GetForUpdateAsync(int id);
 
+    Task<int> CountAsync();
+
     Task<bool> SkuExistsAsync(string sku);
 
     Task<bool> SlugExistsAsync(string slug);
