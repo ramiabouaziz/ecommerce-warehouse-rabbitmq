@@ -138,4 +138,4 @@ Member 1: NOVA store. Member 2: warehouse operations. Member 3: RabbitMQ integra
 
 ## Third-party components
 
-Bootstrap 5.3.6 (store) and the Microsoft SignalR JavaScript client 8.0.29 (warehouse, `src/Warehouse.Web/wwwroot/lib/signalr`) are bundled under the MIT license. Product photographs and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Bootstrap 5.3.6 (store), the Microsoft SignalR JavaScript client 8.0.29 (warehouse, `src/Warehouse.Web/wwwroot/lib/signalr`) and Chart.js 4.6.2 (warehouse, `src/Warehouse.Web/wwwroot/lib/chartjs`) are bundled under the MIT license, so the apps need no internet connection for scripts. Product photographs and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
