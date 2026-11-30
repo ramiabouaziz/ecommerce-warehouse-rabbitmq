@@ -1,11 +1,13 @@
 using System.Text;
+using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
 namespace OnlineStore.Web.Controllers;
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
-    ICartService cart, IStoreEmailSender emailSender, DevelopmentAccess development, ILogger<AccountController> logger) : Controller
+    ICartService cart, IStoreEmailSender emailSender, IOptions<EmailOptions> emailOptions, ILogger<AccountController> logger) : Controller
 {
     [HttpGet, AllowAnonymous] public IActionResult Register() => User.Identity?.IsAuthenticated == true ? RedirectToAction("Index", "Home") : View(new RegisterVm());
     [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
@@ -40,18 +42,33 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
     }
     [HttpPost, Authorize] public async Task<IActionResult> Logout()
     { await signIn.SignOutAsync(); return RedirectToAction("Index", "Home"); }
-    [HttpGet, AllowAnonymous] public IActionResult ForgotPassword() => View(new ForgotPasswordVm());
+    [HttpGet, AllowAnonymous] public IActionResult ForgotPassword()
+    {
+        ViewData["LocalEmailOnly"] = !emailOptions.Value.UsesSmtp;
+        return View(new ForgotPasswordVm());
+    }
     [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordVm model, CancellationToken ct)
     {
+        ViewData["LocalEmailOnly"] = !emailOptions.Value.UsesSmtp;
         if (!ModelState.IsValid) return View(model);
         var user = await users.FindByEmailAsync(model.Email.Trim());
         if (user is not null)
         {
             var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await users.GeneratePasswordResetTokenAsync(user)));
-            var link = Url.Action(nameof(ResetPassword), "Account", new { email = user.Email, token }, Request.Scheme)!;
-            await emailSender.SendAsync(user.Email!, "Reset your NOVA password", $"Use this link to choose a new password:\n{link}\n\nThis link expires after 1 hour. Ignore this message if you did not request it.", ct);
-            if (development.Allowed) ViewData["DevelopmentResetLink"] = link;
+            // SMTP links use the configured site address, never the incoming Host header.
+            var link = emailOptions.Value.UsesSmtp
+                ? emailOptions.Value.ResetLink(user.Email!, token)
+                : Url.Action(nameof(ResetPassword), "Account", new { email = user.Email, token }, Request.Scheme)!;
+            try
+            {
+                await emailSender.SendAsync(user.Email!, "Reset your NOVA password", $"Use this link to choose a new password:\n{link}\n\nThis link expires after 1 hour. Ignore this message if you did not request it.", ct);
+            }
+            catch (Exception ex) when (ex is SmtpException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+            {
+                // The public response stays identical for unknown accounts and delivery errors.
+                logger.LogWarning("Password-reset email delivery failed ({FailureType}). Check the SMTP configuration and provider status.", ex.GetType().Name);
+            }
         }
         ViewData["Sent"] = true; return View(model);
     }

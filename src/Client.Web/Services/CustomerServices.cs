@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Mail;
+using System.Text;
+using Microsoft.Extensions.Options;
 namespace OnlineStore.Web.Services;
 public interface IAddressService
 {
@@ -89,26 +91,35 @@ public interface IStoreEmailSender
 {
     Task SendAsync(string recipient, string subject, string body, CancellationToken ct = default);
 }
-public sealed class StoreEmailSender(StoreDbContext db, IWebHostEnvironment env, IConfiguration configuration, ILogger<StoreEmailSender> logger) : IStoreEmailSender
+public sealed class StoreEmailSender(StoreDbContext db, IWebHostEnvironment env, IOptions<EmailOptions> options, ILogger<StoreEmailSender> logger) : IStoreEmailSender
 {
     public async Task SendAsync(string recipient, string subject, string body, CancellationToken ct = default)
     {
-        var host = configuration["Email:Host"];
-        if (string.IsNullOrWhiteSpace(host))
+        var settings = options.Value;
+        if (!settings.UsesSmtp)
         {
             if (!env.IsDevelopment()) throw new InvalidOperationException("Configure an SMTP sender before enabling email in production.");
             db.DevelopmentEmails.Add(new DevelopmentEmail { Recipient = recipient, Subject = subject, Body = body });
             await db.SaveChangesAsync(ct);
-            logger.LogInformation("DEVELOPMENT EMAIL to {Recipient}: {Subject}\n{Body}", recipient, subject, body);
+            // Reset links contain bearer tokens; never copy message bodies into logs.
+            logger.LogInformation("Email stored in the local development mailbox; no external email was sent.");
             return;
         }
-        using var client = new SmtpClient(host, configuration.GetValue("Email:Port", 587))
+        using var client = new SmtpClient(settings.Host, settings.Port)
         {
-            EnableSsl = configuration.GetValue("Email:EnableSsl", true),
-            Credentials = new NetworkCredential(configuration["Email:UserName"], configuration["Email:Password"])
+            EnableSsl = settings.EnableSsl,
+            UseDefaultCredentials = false,
+            Credentials = string.IsNullOrWhiteSpace(settings.UserName) ? null : new NetworkCredential(settings.UserName, settings.Password)
         };
-        using var message = new MailMessage(configuration["Email:From"] ?? "hello@nova.example", recipient, subject, body);
-        await client.SendMailAsync(message, ct);
+        using var message = new MailMessage(settings.From, recipient, subject, body)
+        {
+            SubjectEncoding = Encoding.UTF8,
+            BodyEncoding = Encoding.UTF8
+        };
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        await client.SendMailAsync(message, timeout.Token);
+        logger.LogInformation("Email accepted by the configured SMTP server.");
     }
 }
 public sealed class DevelopmentAccess(IWebHostEnvironment environment, IConfiguration configuration, IHttpContextAccessor accessor)

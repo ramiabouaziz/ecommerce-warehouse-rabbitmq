@@ -87,6 +87,10 @@ builder.Services.AddScoped<ICatalogUpdateHandler, CatalogUpdateHandler>();
 builder.Services.AddScoped<IOrderNotifier, SignalROrderNotifier>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
+builder.Services.AddOptions<EmailOptions>().Bind(builder.Configuration.GetSection("Email"))
+    .Validate(x => x.IsValid(builder.Environment.IsDevelopment()),
+        "Configure Email:Host, Port, From, UserName, Password, TLS and an HTTPS PublicBaseUrl. Local email storage is available only in Development.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IStoreEmailSender, StoreEmailSender>();
 builder.Services.AddScoped<DevelopmentAccess>();
 // RabbitMQ: settings come from configuration (credentials from user-secrets, never from Git).

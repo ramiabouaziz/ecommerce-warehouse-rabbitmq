@@ -26,7 +26,8 @@ $previousConnection = $env:ConnectionStrings__DefaultConnection
 try {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:ConnectionStrings__DefaultConnection = "Server=(localdb)\MSSQLLocalDB;Database=$database;Integrated Security=true;TrustServerCertificate=true"
-    $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $root 'src\Client.Web') -WindowStyle Hidden -PassThru -ArgumentList @('--urls', "https://localhost:$HttpsPort;http://localhost:$HttpPort", '--DevelopmentTools:SeedDemoData=false') -RedirectStandardOutput (Join-Path $artifacts 'server.log') -RedirectStandardError (Join-Path $artifacts 'server-error.log')
+    # QA must never use the developer's real SMTP credentials or RabbitMQ queues.
+    $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $root 'src\Client.Web') -WindowStyle Hidden -PassThru -ArgumentList @('--urls', "https://localhost:$HttpsPort;http://localhost:$HttpPort", '--DevelopmentTools:SeedDemoData=false', '--Email:Host=', '--Integration:Transport=OutboxOnly') -RedirectStandardOutput (Join-Path $artifacts 'server.log') -RedirectStandardError (Join-Path $artifacts 'server-error.log')
     @{ Database = $database; ProcessId = $process.Id; Executable = $exe; Url = "https://localhost:$HttpsPort" } | ConvertTo-Json | Set-Content -LiteralPath $statePath
     Write-Output "QA database: $database"
     Write-Output "QA URL: https://localhost:$HttpsPort"
