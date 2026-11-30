@@ -1,5 +1,4 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
-@inject DevelopmentAccess Development
 @{
     var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
     var signedIn = User.Identity?.IsAuthenticated == true;
@@ -44,7 +43,6 @@
                     @if (signedIn)
                     {
                         <p class="eyebrow">YOUR NOVA</p><a asp-controller="Account" asp-action="Profile">My profile</a><a asp-controller="Orders" asp-action="Index">My orders</a><a asp-controller="Addresses" asp-action="Index">Shipping addresses</a><a asp-controller="Wishlist" asp-action="Index">Wishlist</a>
-                        @if (Development.Allowed) { <a asp-controller="Dev" asp-action="Index">Development simulator</a> }
                         <form asp-controller="Account" asp-action="Logout" method="post"><button class="text-button" type="submit">Sign out</button></form>
                     }
                     else
