@@ -127,15 +127,34 @@ try {
     $r=Send $a '/Account/Login' @{Email=$email;Password=$password;RememberMe='true';ReturnUrl='https://example.com'}
     Check 'Login and external return URL protection' ($r.BaseResponse.RequestMessage.RequestUri.Host -eq 'localhost' -and $r.Content.Contains('data-authenticated="true"'))
     Check 'Remember-me cookie persists' (@($a.Session.Cookies.GetCookies([uri]$base) | Where-Object { $_.Name -eq 'NOVA.Customer.Auth' -and $_.Expires.Year -gt 2026 }).Count -eq 1 -or @($a.Session.Cookies.GetCookies([uri]$base) | Where-Object { $_.Name -eq 'NOVA.Customer.Auth' -and $_.Expires -gt [datetime]::Now }).Count -eq 1)
-    $r=Send $a '/Account/ForgotPassword' @{Email=$email}; $link=[Net.WebUtility]::HtmlDecode([regex]::Match($r.Content,'href="([^"]+/Account/ResetPassword[^"]+)"').Groups[1].Value)
-    Check 'Development password reset link created' ($link.StartsWith($base))
+    $r=Send $a '/Account/ForgotPassword' @{Email=$email}
+    Check 'Reset request never exposes the token in HTML' (!$r.Content.Contains('/Account/ResetPassword?') -and !$r.Content.Contains('Local development preview'))
+    $knownNotice=[regex]::Match($r.Content,'<div class="notice success"[^>]*>(.*?)</div>').Groups[1].Value
+    $r=Send $a '/Account/ForgotPassword' @{Email="unknown-$suffix@nova.example"}
+    Check 'Unknown email receives the same reset response' ($knownNotice -and $knownNotice -eq [regex]::Match($r.Content,'<div class="notice success"[^>]*>(.*?)</div>').Groups[1].Value)
+    # Read only this disposable database's mailbox, never expose reset tokens through the UI.
+    $connection=[System.Data.SqlClient.SqlConnection]::new("Server=(localdb)\MSSQLLocalDB;Database=$($state.Database);Integrated Security=true;TrustServerCertificate=true")
+    $connection.Open()
+    try {
+        $command=$connection.CreateCommand();$command.CommandText="SELECT TOP 1 Body FROM DevelopmentEmails WHERE Recipient=@email AND Subject='Reset your NOVA password' ORDER BY CreatedAtUtc DESC"
+        [void]$command.Parameters.AddWithValue('@email',$email)
+        $body=[string]$command.ExecuteScalar();$command.Dispose()
+    } finally {$connection.Dispose()}
+    $link=[regex]::Match($body,'https://[^\s]+/Account/ResetPassword[^\s]+').Value
+    Check 'Local mailbox contains a working reset link' ($link.StartsWith($base))
     $r=Send $a ([uri]$link).PathAndQuery; $reset=@{Email=Field $r 'Email';Token=Field $r 'Token';Password='NovaQAReset!2026';ConfirmPassword='NovaQAReset!2026'}
     $r=Send $a '/Account/Logout' @{}; $r=Send $a '/Account/ResetPassword' $reset
     Check 'Password reset succeeds' ($r.Content.Contains('Your password has been updated'))
+    $r=Send $a '/Account/ResetPassword' $reset
+    Check 'Used reset token cannot be replayed' ($r.Content.Contains('Invalid token'))
     $r=Send $a '/Account/Login' @{Email=$email;Password='NovaQAReset!2026'}; Check 'Reset password can sign in' ($r.Content.Contains('data-authenticated="true"'))
     $r=Send $a '/Cart/Clear' @{} -Ajax; Check 'Clear SQL cart' (($r.Content | ConvertFrom-Json).cart.count -eq 0)
     # Synthetic credentials for manual/browser QA, never a real customer account.
     @{ Email=$email; Password='NovaQAReset!2026'; OrderId=$deliveryId; Url=$base } | ConvertTo-Json | Set-Content (Join-Path $root 'artifacts\qa\browser-fixture.json')
+    # Recovery adds several auth requests. Start a fresh rate-limit window so this
+    # lockout test measures Identity lockout rather than the HTTP request limiter.
+    Write-Output 'Waiting for the authentication rate-limit window before the lockout checks.'
+    Start-Sleep -Seconds 60
     $r=Send $b '/Account/Logout' @{}
     for ($attempt=1; $attempt -le 5; $attempt++) { $r=Send $b '/Account/Login' @{Email=$other.Email;Password='wrong'} }
     Check 'Five failed logins trigger lockout' ($r.Content.Contains('Too many attempts'))

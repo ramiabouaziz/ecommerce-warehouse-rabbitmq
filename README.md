@@ -114,6 +114,8 @@ For a local demonstration that preserves existing databases, use the [isolated f
 
 Without `Integration:Transport` set to `RabbitMq`, each app runs on its own: the store keeps its outbox rows and does not publish them.
 
+**NOVA password-reset emails:** follow [the email setup guide](docs/EMAIL_SETUP.md) on each laptop. `scripts/Set-Email.ps1` tests a Gmail/SMTP sender and saves its credentials outside Git. Local reset links open on the laptop running that NOVA instance.
+
 ## Trying the full round trip
 
 1. In the store, add a product to the bag and place a test order with the Success card.

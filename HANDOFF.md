@@ -2,6 +2,8 @@
 
 **30 November update:** both apps now run together through RabbitMQ. See [the full-project verification report](docs/FULL_PROJECT_CHECK_2026-11-30.md) for reproducible demo scripts, fixes, current test evidence, and the remaining live Gemini check. The original Member 1 handoff below is historical.
 
+**NOVA email update:** [EMAIL_SETUP.md](docs/EMAIL_SETUP.md) describes real password-reset delivery, per-laptop sender setup, and its verification limits. The forgot-password page no longer reveals reset links.
+
 22 November 2026. Integrated into `ramiabouaziz/ecommerce-warehouse-rabbitmq`; current integration checks are in [INTEGRATION_VERIFICATION.md](docs/INTEGRATION_VERIFICATION.md). Keep ASP.NET Core MVC/.NET 10, Razor, Bootstrap, vanilla JavaScript, EF Core and SQL Server. Open `EcommerceWarehouse.slnx`; run the commands in README. Existing development URL: **https://localhost:7143**.
 
 ## Responsibility status
