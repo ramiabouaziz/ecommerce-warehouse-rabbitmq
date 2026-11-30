@@ -24,7 +24,7 @@
              class="validation-summary"></div>
 
         <div class="form-group">
-            <label asp-for="WarehouseProductId">Product</label>
+            <label asp-for="WarehouseProductId" for="productSelect">Product</label>
 
             <select asp-for="WarehouseProductId"
                     asp-items="Model.Products"
@@ -38,7 +38,7 @@
         </div>
 
         <div class="form-group">
-            <label asp-for="Operation">Operation Type</label>
+            <label asp-for="Operation" for="operationSelect">Operation Type</label>
 
             <select asp-for="Operation"
                     class="form-control"
@@ -56,7 +56,7 @@
              id="adjustmentDirectionGroup"
              style="display: none;">
 
-            <label asp-for="AdjustmentDirection">
+            <label asp-for="AdjustmentDirection" for="adjustmentDirectionSelect">
                 Adjustment Direction
             </label>
 
@@ -72,7 +72,7 @@
         </div>
 
         <div class="form-group">
-            <label asp-for="Quantity">Quantity</label>
+            <label asp-for="Quantity" for="quantityInput">Quantity</label>
 
             <input asp-for="Quantity"
                    type="number"

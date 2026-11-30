@@ -43,11 +43,12 @@
 
             <input type="text"
                    name="search"
+                   aria-label="Search stock movements"
                    value="@Model.Search"
                    placeholder="Search product, SKU, reason or reference..."
                    class="form-control" />
 
-            <select name="movementType" class="form-control">
+            <select name="movementType" class="form-control" aria-label="Movement type">
                 <option value="">All Movement Types</option>
                 <option value="Inbound"
                         selected="@(Model.MovementType == "Inbound")">

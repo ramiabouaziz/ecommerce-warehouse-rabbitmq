@@ -47,6 +47,13 @@ public class OrdersController : Controller
     public async Task<IActionResult> UpdateStatus(
         UpdateOrderStatusViewModel model)
     {
+        // Enforce the shared tracking-number limit before changing fulfilment state.
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please provide a valid order status and a tracking number of at most 100 characters.";
+            return RedirectToAction(nameof(Details), new { id = model.OrderId });
+        }
+
         var result = model.Status switch
         {
             "Accepted" => await _fulfilment.AcceptAsync(model.OrderId),
