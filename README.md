@@ -77,7 +77,7 @@ The warehouse publishes `ProductUpdatedMessage` whenever a product is created, e
 | Service and repository layers | Done in both apps. In the warehouse only the Reports controller still queries the DbContext directly |
 | Health checks (bonus) | Done: `/health` on both apps checks the database and RabbitMQ |
 | Unit tests for messaging (bonus) | Done: routing keys, envelope, malformed-message rules, queue layout (`tests/OnlineStore.Tests/MessagingTests.cs`) |
-| External AI API | Done (Gemini restock advice on the Reports page, with a rule-based fallback) |
+| External AI API | Implemented; fallback verified locally. Live Gemini requires a valid key and a successful API test |
 | Docker Compose for everything (bonus) | Not done. Compose currently starts RabbitMQ only |
 
 ## How the code is layered
@@ -89,6 +89,8 @@ In the store this is `Controllers`, `Services` and `Repositories` (`IProductRepo
 ## Running it
 
 Requirements: .NET 10 SDK, SQL Server LocalDB, Docker Desktop. A fuller step-by-step guide with troubleshooting is in [docs/SETUP.md](docs/SETUP.md).
+
+For a local demonstration that preserves existing databases, use the [isolated full-demo instructions and verification report](docs/FULL_PROJECT_CHECK_2026-11-30.md). They start both apps with separate demo databases and a dedicated RabbitMQ virtual host. The original setup below targets the configured application databases.
 
 1. Start RabbitMQ from the repo root: `docker compose up -d`. The management page is http://localhost:15672 (user and password `guest`).
 2. Create the databases. The store's steps are in [docs/STORE_SETUP.md](docs/STORE_SETUP.md). For the warehouse, run `dotnet ef database update --project src/Warehouse.Web`. The warehouse seeds its 36 products and stock on first start.
@@ -130,7 +132,7 @@ Without `Integration:Transport` set to `RabbitMq`, each app runs on its own: the
 | `src/Warehouse.Web` | Warehouse back-office |
 | `src/Shared.Contracts` | Message classes and routing keys |
 | `src/Shared.Messaging` | RabbitMQ publisher, consumer, queue layout |
-| `tests/OnlineStore.Tests` | Store tests (the messaging code has none yet) |
+| `tests/OnlineStore.Tests` | Store, SQL integration, and messaging contract/topology tests |
 | `Database` | Store schema, seed data, product photo records |
 | `docs` | Setup guides, architecture, QA report, [presentation guide](docs/PRESENTATION.md) |
 
