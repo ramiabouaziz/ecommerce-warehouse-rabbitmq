@@ -15,7 +15,7 @@ try {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node 22+ is needed for frontend QA only. No npm install is required.' }
     if ($Clean) {
         $workspace = [IO.Path]::GetFullPath($PWD.Path).TrimEnd('\')
-        foreach ($project in @('src\Client.Web','src\Warehouse.Web','src\Shared.Contracts','tests\OnlineStore.Tests')) {
+        foreach ($project in @('src\Client.Web','src\Warehouse.Web','src\Shared.Contracts','src\Shared.Messaging','tests\OnlineStore.Tests')) {
             foreach ($output in @('bin','obj')) {
                 $target = [IO.Path]::GetFullPath((Join-Path $workspace "$project\$output"))
                 if (!$target.StartsWith($workspace + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe build cleanup target.' }
@@ -33,8 +33,10 @@ try {
     Invoke-Checked -Arguments @('tool', 'restore')
     Invoke-Checked -Arguments @('build', 'EcommerceWarehouse.slnx', '--configuration', 'Release', '--no-restore')
     Invoke-Checked -Arguments @('test', 'EcommerceWarehouse.slnx', '--configuration', 'Release', '--no-build', '--logger', 'trx', '--results-directory', 'TestResults')
-    Invoke-Checked -Arguments @('ef', 'migrations', 'has-pending-model-changes', '--project', 'src/Client.Web', '--startup-project', 'src/Client.Web', '--configuration', 'Release', '--no-build')
-    foreach ($script in Get-ChildItem 'src/Client.Web/wwwroot/js/*.js') {
+    foreach ($project in @('src/Client.Web','src/Warehouse.Web')) {
+        Invoke-Checked -Arguments @('ef', 'migrations', 'has-pending-model-changes', '--project', $project, '--startup-project', $project, '--configuration', 'Release', '--no-build')
+    }
+    foreach ($script in Get-ChildItem 'src/Client.Web/wwwroot/js/*.js','src/Warehouse.Web/wwwroot/js/*.js') {
         & node --check $script.FullName
         if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($script.Name)" }
     }

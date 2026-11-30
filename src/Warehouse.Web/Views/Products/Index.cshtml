@@ -8,7 +8,7 @@
 <div class="page-heading">
     <div>
         <h1>Product Catalog</h1>
-        <p>Browse and search products synchronized from the online store.</p>
+        <p>Browse and manage products shared with the online store.</p>
     </div>
     <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
         @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
@@ -36,6 +36,7 @@
               class="catalog-search">
             <input type="text"
                    name="search"
+                   aria-label="Search products"
                    value="@Model.Search"
                    class="form-control"
                    placeholder="Search by product name, SKU, brand or category..." />
@@ -59,12 +60,12 @@
         <div class="empty-state">
             <div class="empty-icon">▦</div>
 
-            @if (Model.TotalProducts == 0)
+            @if (string.IsNullOrWhiteSpace(Model.Search))
             {
                 <h3>No products available yet</h3>
                 <p>
-                    Products will appear here when they are synchronized
-                    from the online store through RabbitMQ.
+                    Add a product to start the catalogue and share it
+                    with the online store through RabbitMQ.
                 </p>
             }
             else

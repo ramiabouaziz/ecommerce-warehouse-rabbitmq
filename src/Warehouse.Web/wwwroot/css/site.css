@@ -1280,3 +1280,14 @@ body {
 .form-control.is-invalid {
     border-color: #b3261e;
 }
+
+/* Keep wide order/detail tables scrollable inside the card on narrow screens. */
+.table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Valid tracking numbers and customer references may have no spaces. */
+.details-list strong {
+    overflow-wrap: anywhere;
+}

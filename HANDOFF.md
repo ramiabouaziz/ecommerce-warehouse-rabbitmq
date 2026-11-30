@@ -1,5 +1,7 @@
 # NOVA — handoff to Members 2 and 3
 
+**30 November update:** both apps now run together through RabbitMQ. See [the full-project verification report](docs/FULL_PROJECT_CHECK_2026-11-30.md) for reproducible demo scripts, fixes, current test evidence, and the remaining live Gemini check. The original Member 1 handoff below is historical.
+
 22 November 2026. Integrated into `ramiabouaziz/ecommerce-warehouse-rabbitmq`; current integration checks are in [INTEGRATION_VERIFICATION.md](docs/INTEGRATION_VERIFICATION.md). Keep ASP.NET Core MVC/.NET 10, Razor, Bootstrap, vanilla JavaScript, EF Core and SQL Server. Open `EcommerceWarehouse.slnx`; run the commands in README. Existing development URL: **https://localhost:7143**.
 
 ## Responsibility status
