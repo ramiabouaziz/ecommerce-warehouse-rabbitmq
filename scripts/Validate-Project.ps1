@@ -40,7 +40,7 @@ try {
         & node --check $script.FullName
         if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($script.Name)" }
     }
-    & node --test tests/frontend.test.cjs
+    & node --test tests/frontend.test.cjs tests/location.test.cjs
     if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed.' }
     if ($CreateDatabase) {
         Write-Host 'Applying migrations to the database configured in appsettings/user-secrets/environment. Verify that connection before using -CreateDatabase.' -ForegroundColor Yellow

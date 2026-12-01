@@ -7,6 +7,7 @@ public sealed class HomeController(IProductRepository products) : Controller
         => View(new HomeVm(await products.FeaturedAsync(ct), await products.RecentAsync(ct), await products.BestSellersAsync(ct), await products.CategoriesAsync(ct)));
     [HttpGet] public IActionResult About() => View();
     [HttpGet] public IActionResult Privacy() => View();
+    [HttpGet] public IActionResult Terms() => View();
     [HttpGet] public IActionResult Help() => View();
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [IgnoreAntiforgeryToken]

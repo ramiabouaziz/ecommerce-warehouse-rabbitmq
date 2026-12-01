@@ -102,7 +102,12 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         if (!result.Succeeded) { AddErrors(result); return View(model); }
         await signIn.RefreshSignInAsync(user); TempData["Success"] = "Profile updated."; return RedirectToAction(nameof(Profile));
     }
-    [HttpGet, Authorize(Roles = "Customer")] public IActionResult ChangePassword() => View(new ChangePasswordVm());
+    [HttpGet, Authorize(Roles = "Customer")] public async Task<IActionResult> ChangePassword()
+    {
+        var user = await users.GetUserAsync(User);
+        if (user is null) return Challenge();
+        return await users.HasPasswordAsync(user) ? View(new ChangePasswordVm()) : RedirectToAction("SetPassword", "Google");
+    }
     [HttpPost, Authorize(Roles = "Customer")] public async Task<IActionResult> ChangePassword(ChangePasswordVm model)
     {
         if (!ModelState.IsValid) return View(model);

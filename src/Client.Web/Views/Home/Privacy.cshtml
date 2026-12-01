@@ -1,2 +1,17 @@
 @{ ViewData["Title"] = "Privacy & Payments"; }
-<section class="shell prose-page"><p class="eyebrow">PRIVACY & PAYMENTS</p><h1>Your account. Your information.</h1><h2>What the application stores</h2><p>Your customer account, Identity password hash, shipping addresses, saved bag, wishlist, orders and payment outcomes are stored in the store’s SQL Server database. You can view and edit your profile and addresses from your account.</p><h2>Never use a real card here</h2><p>Checkout accepts only the displayed test-card numbers. No actual money moves. The database stores a test transaction reference, status, brand and last four digits. Full card numbers and security codes are never stored.</p><h2>Cookies</h2><p>Essential cookies support authentication, request verification and your guest bag. The application uses no analytics or advertising cookies. Optional Google Fonts and Bootstrap Icons stylesheets may contact their CDN providers; local fonts and SVG icons keep the site usable without them.</p><h2>Development email</h2><p>In local Development mode, reset links and order confirmations are written to a development mailbox and the application log. Keep this environment private. SMTP credentials belong in user secrets, never source control.</p></section>
+<section class="shell prose-page">
+    <p class="eyebrow">PRIVACY & PAYMENTS</p><h1>Your account. Your information.</h1>
+    <h2>What the application stores</h2>
+    <p>Your customer account, Identity password hash if you set a password, shipping addresses, saved bag, wishlist, orders and payment outcomes are stored in the store's SQL Server database. You can view and edit your profile and addresses from your account.</p>
+    <h2>Google sign-in</h2>
+    <p>If you choose Google sign-in, Google shares your account identifier, verified email and profile name with NOVA. NOVA stores the identifier to connect your Google and NOVA accounts. NOVA does not receive your Google password or retain Google's access tokens. Existing NOVA accounts must sign in before connecting Google.</p>
+    <h2>Current location</h2>
+    <p>Location access is optional. Only when you choose Use my current location and allow your browser's permission request does NOVA send the coordinates to Google Maps to suggest a nearby address. NOVA does not store the raw coordinates. Review and correct the suggestion before using it; the address is saved only when you save an address or place an order. You can enter an address manually instead.</p>
+    <p>Google handles these requests under its <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. See our <a asp-action="Terms">terms of use</a> for Google Maps terms.</p>
+    <h2>Never use a real card here</h2>
+    <p>Checkout accepts only the displayed test-card numbers. No actual money moves. The database stores a test transaction reference, status, brand and last four digits. Full card numbers and security codes are never stored.</p>
+    <h2>Cookies</h2>
+    <p>Essential cookies support authentication, Google sign-in verification, request verification and your guest bag. The application uses no analytics or advertising cookies. Optional Google Fonts stylesheets may contact Google's servers; system fonts and local SVG icons remain available.</p>
+    <h2>Email</h2>
+    <p>When SMTP is configured, NOVA sends password-reset links and order confirmations through the configured email provider. Without SMTP, local Development mode stores messages in its development mailbox and sends no external email. Reset links are not written to application logs. Keep development environments private.</p>
+</section>

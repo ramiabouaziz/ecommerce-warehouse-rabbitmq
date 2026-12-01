@@ -1,12 +1,12 @@
-param([int]$HttpsPort = 7243, [int]$HttpPort = 5243)
+param([int]$HttpsPort = 7243, [int]$HttpPort = 5243, [ValidateSet('Release','Debug')][string]$Configuration = 'Release')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $artifacts = Join-Path $root 'artifacts\qa'
 New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
 $statePath = Join-Path $artifacts 'session.json'
 if (Test-Path -LiteralPath $statePath) { throw 'Run scripts/Stop-QA.ps1 before starting another QA session.' }
-$exe = Join-Path $root 'src\Client.Web\bin\Release\net10.0\OnlineStore.Web.exe'
-if (!(Test-Path -LiteralPath $exe)) { throw 'Run dotnet build EcommerceWarehouse.slnx -c Release first.' }
+$exe = Join-Path $root "src\Client.Web\bin\$Configuration\net10.0\OnlineStore.Web.exe"
+if (!(Test-Path -LiteralPath $exe)) { throw "Build src/Client.Web in $Configuration configuration first." }
 $database = 'NovaStoreTests_' + [guid]::NewGuid().ToString('N')
 $connection = [System.Data.SqlClient.SqlConnection]::new('Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true')
 $connection.Open()
@@ -26,9 +26,9 @@ $previousConnection = $env:ConnectionStrings__DefaultConnection
 try {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:ConnectionStrings__DefaultConnection = "Server=(localdb)\MSSQLLocalDB;Database=$database;Integrated Security=true;TrustServerCertificate=true"
-    # QA must never use the developer's real SMTP credentials or RabbitMQ queues.
-    $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $root 'src\Client.Web') -WindowStyle Hidden -PassThru -ArgumentList @('--urls', "https://localhost:$HttpsPort;http://localhost:$HttpPort", '--DevelopmentTools:SeedDemoData=false', '--Email:Host=', '--Integration:Transport=OutboxOnly') -RedirectStandardOutput (Join-Path $artifacts 'server.log') -RedirectStandardError (Join-Path $artifacts 'server-error.log')
-    @{ Database = $database; ProcessId = $process.Id; Executable = $exe; Url = "https://localhost:$HttpsPort" } | ConvertTo-Json | Set-Content -LiteralPath $statePath
+    # QA must never use real email/Google credentials or RabbitMQ queues.
+    $process = Start-Process -FilePath $exe -WorkingDirectory (Join-Path $root 'src\Client.Web') -WindowStyle Hidden -PassThru -ArgumentList @('--urls', "https://localhost:$HttpsPort;http://localhost:$HttpPort", '--DevelopmentTools:SeedDemoData=false', '--Email:Host=', '--Authentication:Google:Enabled=false', '--GoogleMaps:Enabled=false', '--Integration:Transport=OutboxOnly') -RedirectStandardOutput (Join-Path $artifacts 'server.log') -RedirectStandardError (Join-Path $artifacts 'server-error.log')
+    @{ Database = $database; ProcessId = $process.Id; Executable = $exe; Configuration = $Configuration; StartedAtUtc = $process.StartTime.ToUniversalTime().ToString('o'); Url = "https://localhost:$HttpsPort" } | ConvertTo-Json | Set-Content -LiteralPath $statePath
     Write-Output "QA database: $database"
     Write-Output "QA URL: https://localhost:$HttpsPort"
     Write-Output 'Cleanup: .\scripts\Stop-QA.ps1'

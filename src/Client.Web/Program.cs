@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using OnlineStore.Web.Hubs;
 using OnlineStore.Web.Repositories;
@@ -33,6 +34,33 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Lockout.AllowedForNewUsers = true;
     options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
 }).AddEntityFrameworkStores<StoreDbContext>().AddDefaultTokenProviders();
+builder.Services.AddOptions<GoogleSignInOptions>().Bind(builder.Configuration.GetSection("Authentication:Google"))
+    .Validate(x => !x.Enabled || x.IsConfigured, "Google sign-in requires a client ID and client secret.").ValidateOnStart();
+var google = builder.Configuration.GetSection("Authentication:Google").Get<GoogleSignInOptions>() ?? new();
+if (google.IsConfigured)
+{
+    builder.Services.AddAuthentication().AddGoogle(options =>
+    {
+        options.ClientId = google.ClientId;
+        options.ClientSecret = google.ClientSecret;
+        options.SignInScheme = IdentityConstants.ExternalScheme;
+        options.UsePkce = true;
+        options.SaveTokens = false;
+        GoogleIdentity.ConfigureClaims(options);
+        options.Events.OnRemoteFailure = context =>
+        {
+            // Do not echo OAuth errors, authorization codes or tokens into logs/HTML.
+            context.HandleResponse();
+            context.Response.Redirect("/Google/Callback?remoteError=cancelled");
+            return Task.CompletedTask;
+        };
+    });
+}
+builder.Services.ConfigureExternalCookie(options =>
+{
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+});
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -86,6 +114,11 @@ builder.Services.AddScoped<IOrderStatusUpdateHandler, OrderStatusUpdateHandler>(
 builder.Services.AddScoped<ICatalogUpdateHandler, CatalogUpdateHandler>();
 builder.Services.AddScoped<IOrderNotifier, SignalROrderNotifier>();
 builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddOptions<GoogleMapsOptions>().Bind(builder.Configuration.GetSection("GoogleMaps"))
+    .Validate(x => !x.Enabled || x.IsConfigured, "Google Maps location lookup requires an API key.").ValidateOnStart();
+builder.Services.AddHttpClient<IGoogleGeocoder, GoogleGeocoder>(client => client.Timeout = TimeSpan.FromSeconds(10))
+    .RemoveAllLoggers() // Geocoding request URLs contain coordinates; never log them.
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddOptions<EmailOptions>().Bind(builder.Configuration.GetSection("Email"))
     .Validate(x => x.IsValid(builder.Environment.IsDevelopment()),
@@ -111,6 +144,9 @@ if (builder.Configuration["Integration:Transport"] == "RabbitMq")
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("location", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
         { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
@@ -127,7 +163,8 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' wss:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' wss:; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(self)";
     await next();
 });
 app.UseStaticFiles();

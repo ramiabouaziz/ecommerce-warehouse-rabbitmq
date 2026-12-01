@@ -1,0 +1,19 @@
+@model GoogleAccountVm
+@{ ViewData["Title"] = "Sign-in options"; }
+<div class="shell page-header"><p class="eyebrow">YOUR ACCOUNT</p><h1>Sign-in options.</h1></div>
+<div class="shell account-layout"><partial name="_AccountNav" /><section class="account-content">
+    <div class="panel"><h2>Google</h2>
+        @if (Model.Linked) { <p class="notice success">Your Google account is connected.</p> }
+        else if (Model.Available)
+        {
+            <p>Connect the Google account with the same email address as your NOVA account. Your existing orders, bag and password stay with this account.</p>
+            <form asp-action="Link" method="post"><button type="submit" class="button button-outline">Connect my Google account</button></form>
+        }
+        else { <p>Google sign-in is currently unavailable.</p> }
+    </div>
+    <div class="panel"><h2>NOVA password</h2>
+        <p>@(Model.HasPassword ? "You can sign in using your NOVA email and password." : "You signed up with Google. You can also add a NOVA password.")</p>
+        @if (Model.HasPassword) { <a class="button button-outline" asp-controller="Account" asp-action="ChangePassword">Change password</a> }
+        else { <a class="button button-outline" asp-action="SetPassword">Set a password</a> }
+    </div>
+</section></div>

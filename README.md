@@ -77,7 +77,7 @@ The warehouse publishes `ProductUpdatedMessage` whenever a product is created, e
 | Service and repository layers | Done in both apps. In the warehouse only the Reports controller still queries the DbContext directly |
 | Health checks (bonus) | Done: `/health` on both apps checks the database and RabbitMQ |
 | Unit tests for messaging (bonus) | Done: routing keys, envelope, malformed-message rules, queue layout (`tests/OnlineStore.Tests/MessagingTests.cs`) |
-| External AI API | Implemented; fallback verified locally. Live Gemini requires a valid key and a successful API test |
+| External AI API | Live Gemini restock advice verified locally on 1 December 2026. Each laptop needs a configured API key; failures are labeled as rule-based fallback |
 | Docker Compose for everything (bonus) | Not done. Compose currently starts RabbitMQ only |
 
 ## How the code is layered
@@ -114,7 +114,160 @@ For a local demonstration that preserves existing databases, use the [isolated f
 
 Without `Integration:Transport` set to `RabbitMq`, each app runs on its own: the store keeps its outbox rows and does not publish them.
 
-**NOVA password-reset emails:** follow [the email setup guide](docs/EMAIL_SETUP.md) on each laptop. `scripts/Set-Email.ps1` tests a Gmail/SMTP sender and saves its credentials outside Git. Local reset links open on the laptop running that NOVA instance.
+## Set up real password-reset emails on each laptop
+
+NOVA uses SMTP to send real password-reset emails. **Each teammate must complete this setup once on their own laptop. Pulling the repository does not copy another developer's saved email credentials.** This setup applies to NOVA (`src/Client.Web`); Warehouse does not use it.
+
+### 1. Prepare the local project
+
+Get the latest project code and complete the application setup under [Running it](#running-it). NOVA should already open at [https://localhost:7143](https://localhost:7143). Email setup does not require database resets or migrations.
+
+Open **PowerShell 7.4 or later** in the repository root: the folder containing `scripts`, `src` and `EcommerceWarehouse.slnx`. Check the PowerShell version with:
+
+```powershell
+$PSVersionTable.PSVersion
+```
+
+If it shows Windows PowerShell 5.1, open PowerShell 7 instead. The setup script requires .NET to be installed as part of the project prerequisites.
+
+### 2. Create a Google App Password for the sender
+
+Each teammate can use their own Gmail account to send mail from their local NOVA installation. The sender address and the customer's registered email address can be different.
+
+1. Sign in to the Google account that will send the emails.
+2. Enable **2-Step Verification** in that account's security settings.
+3. Open [Google App Passwords](https://myaccount.google.com/apppasswords).
+4. Create an App Password named `NOVA - my laptop` and copy the generated 16-character password.
+
+Use this App Password in the next step, not the account's normal Google password. If your team uses one shared sender, its owner must provide an authorized App Password for that sender; a password from a different Gmail account will not work. See [Google's App Password help](https://support.google.com/accounts/answer/185833?hl=en) if the option is unavailable.
+
+### 3. Run the email setup script
+
+Replace `your-sender@gmail.com` with the Gmail account used in step 2:
+
+```powershell
+.\scripts\Set-Email.ps1 -SenderEmail "your-sender@gmail.com"
+```
+
+At `SMTP / Google App Password (hidden):`, paste the App Password and press Enter. Enter it only at this hidden prompt; do not put it in a command, source file, screenshot or chat.
+
+The script uses `smtp.gmail.com` on port `587` with STARTTLS. It sends a setup email to the sender's own inbox and saves the settings only after SMTP accepts that email. The settings are stored in NOVA's local .NET user-secrets, outside Git. No edits to `appsettings.json` are needed.
+
+### 4. Confirm setup succeeded
+
+Look for this terminal message:
+
+```text
+SMTP accepted the setup email and settings were saved. Check your inbox/spam, then restart the store.
+```
+
+Check Inbox and Spam for **NOVA email setup test**. SMTP acceptance confirms that the server accepted the message; checking the inbox confirms delivery. This test email does not reset a password.
+
+### 5. Restart NOVA
+
+For a normal local launch, stop the running NOVA terminal with **Ctrl+C**, then run:
+
+```powershell
+dotnet run --project src/Client.Web --launch-profile https
+```
+
+If you already started the project using `Start-FullDemo.ps1`, use these commands instead to restart the same demo store and retain its database:
+
+```powershell
+.\scripts\Stop-FullDemo.ps1 -App Store
+.\scripts\Start-FullDemo.ps1 -App Store
+```
+
+Choose the method you used to start NOVA; do not run two copies on port `7143`. Warehouse does not need restarting for email setup.
+
+### 6. Test the complete password-reset flow
+
+1. Open [NOVA](https://localhost:7143) and register an account with a real email address you can access, or use an existing account in this laptop's NOVA database.
+2. Sign out, open **Login > Forgot password**, and enter that registered email address.
+3. Check its Inbox and Spam for **Reset your NOVA password**. For privacy, the page shows the same confirmation for registered and unknown addresses; unknown addresses do not receive an email.
+4. Open the link **on the same laptop that requested it**, with the same NOVA instance still running. A `localhost` link will not open that laptop's NOVA installation from a phone or another computer.
+5. Choose a new password with at least 10 characters, including uppercase, lowercase, a number and a symbol. Confirm that you can log in using it. Reset links expire after one hour and cannot be reused after a successful reset.
+
+Each laptop has its own database and reset tokens. Pulling code does not copy registered accounts between laptops. Once setup succeeds, no App Password entry is needed on each application start; repeat setup if you change or revoke the sender credentials.
+
+### Troubleshooting email setup
+
+| Problem | What to check |
+|---|---|
+| `Use the 16-character Google App Password. Nothing has been saved.` | Create an App Password for the sender account and enter it at the hidden prompt. Do not enter the normal Google password. |
+| SMTP authentication fails | The sender address and App Password must belong to the same Google account. If the App Password was revoked, create a new one and rerun setup. |
+| Connection fails or times out | Check internet access and whether your network permits outbound SMTP to `smtp.gmail.com:587`. |
+| NOVA says email delivery is disabled | Complete setup for `src/Client.Web` on this laptop and restart the NOVA process. |
+| Setup email arrives, but the reset email does not | Check Spam and confirm the recipient is registered in the database used by the currently running NOVA instance. Check the NOVA terminal for SMTP failures. |
+| Reset link opens the wrong address | Rerun setup with `-PublicBaseUrl "https://localhost:YOUR_PORT"`, using NOVA's actual HTTPS port, then restart NOVA and request a new link. |
+| Reset link is invalid or expired | Request a new link and open it on the same laptop and NOVA instance within one hour. |
+
+For other SMTP providers and configuration details, see [the email setup guide](docs/EMAIL_SETUP.md). NOVA's order-confirmation emails also use the configured sender.
+
+## Optional Google features
+
+**Each teammate must configure these credentials once on their own laptop. Pulling the repository does not copy another developer's keys or secrets.** These features belong to NOVA (`src/Client.Web`).
+
+| Feature | Credentials needed on each laptop |
+|---|---|
+| **Continue with Google** | A Google OAuth **Client ID and Client secret** for a **Web application** |
+| **Use my current location** | A separate **Google Maps API key** with access to **Geocoding API v4** |
+
+The Warehouse Gemini API key and the Gmail SMTP App Password are separate credentials; neither enables these features. Each teammate can create their own Google credentials, or use team credentials supplied privately with the owner's permission. They still need to save them locally using the steps below. Never commit secrets or put them in `appsettings.json`.
+
+### 1. Set up Continue with Google
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and select or create your project.
+2. Open **Google Auth Platform**. Set the app name to **NOVA** and provide your support/contact email. For a local demo, use an **External** audience with publishing status **Testing**, and add the Google accounts that will test the app under **Audience > Test users**. If using a team-owned client, its owner manages these settings.
+3. Open **Clients > Create client**. Choose **Web application** and name it `NOVA local`. Leave **Authorised JavaScript origins** empty for this server-side login flow.
+4. Under **Authorised redirect URIs**, add exactly:
+
+   ```text
+   https://localhost:7143/signin-google
+   ```
+
+   Create the client and keep its **Client ID** and **Client secret** available. A different NOVA HTTPS port requires a matching registered redirect URI.
+5. Open **PowerShell 7.4+** in the repository root, where `scripts`, `src` and `EcommerceWarehouse.slnx` are located. Run:
+
+   ```powershell
+   .\scripts\Set-Google.ps1 -Feature SignIn
+   ```
+
+6. Paste the **Client ID**, press Enter, then paste the **Client secret** into the hidden prompt and press Enter. Wait for **Settings saved outside Git**.
+7. Restart NOVA using step 3 below. Open [NOVA login](https://localhost:7143/Account/Login), select **Continue with Google**, and sign in. A new customer completes their name and phone number. If that email already has a NOVA account, sign in with the existing password first, then connect Google through **My account > Sign-in options**.
+
+### 2. Set up Use my current location
+
+1. For a university prototype, follow [Google's Maps Demo Key instructions](https://developers.google.com/maps/documentation/javascript/demo-key). Eligible personal Google accounts can get a demo key without billing; daily limits apply and Geocoding API v4 is supported. For a standard key, follow [Google's Geocoding API v4 setup](https://developers.google.com/maps/documentation/geocoding/get-api-key-v4), including enabling the API, billing, restrictions and quotas. Review any charges before enabling billing.
+2. In the same repository-root PowerShell window, run:
+
+   ```powershell
+   .\scripts\Set-Google.ps1 -Feature Location
+   ```
+
+3. Paste the **Maps API key** into the hidden prompt and press Enter. Wait for **Settings saved outside Git**, then restart NOVA.
+4. Sign in and open **My account > Addresses > Add an address**, or enter a new address at checkout. Click **Use my current location** and allow browser location access. Review the suggestion, click **Use this address**, then check the fields before saving. Add apartment/building details manually when necessary.
+
+### 3. Restart and check your setup
+
+For a normal local instance, stop NOVA with **Ctrl+C** in its running terminal, then run:
+
+```powershell
+dotnet run --project src/Client.Web --launch-profile https
+```
+
+If you are using an **already prepared full-demo session**, restart that same instance instead:
+
+```powershell
+.\scripts\Stop-FullDemo.ps1 -App Store
+.\scripts\Start-FullDemo.ps1 -App Store
+```
+
+The scripts save settings in NOVA's local **.NET user-secrets**, outside Git, and retain existing email settings. Repeat setup only when credentials change or you move to another laptop. No database reset or migration is needed for these Google features.
+
+Without the corresponding credentials, the optional Google button stays hidden; password login and manual address entry remain available. If a button is missing after setup, confirm you configured `src/Client.Web` and restarted the correct NOVA instance. Details and troubleshooting: [Google setup guide](docs/GOOGLE_SETUP.md).
+
+**Verification:** on 1 December 2026, the project owner confirmed Google login worked after the verification-field fix. A live Maps lookup through NOVA also passed with the configured key and fixed public test coordinates. Browser location permission, accuracy and address review still need the owner's test. See [the Google verification report](docs/GOOGLE_VERIFICATION.md).
 
 ## Trying the full round trip
 
