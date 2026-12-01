@@ -1,5 +1,14 @@
 # NOVA — handoff to Members 2 and 3
 
+## Google features prepared on 1 December 2026
+
+The `feature/google` work adds optional Google sign-in and current-location address suggestions to NOVA only. Setup and the manual acceptance checklist are in [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md). Google OAuth state/correlation and PKCE use Microsoft's official authentication handler. Existing accounts must explicitly connect the matching Google account while signed in; new Google accounts provide a name and phone number and can add a local password. Only reviewed address text is saved, through the existing address/checkout flow; raw coordinates are not stored.
+
+The single new runtime dependency is `Microsoft.AspNetCore.Authentication.Google` 10.0.15. Database models, Warehouse, RabbitMQ contracts and payment logic are unchanged. The SMTP README instructions are included alongside the Google setup steps. See [GOOGLE_VERIFICATION.md](docs/GOOGLE_VERIFICATION.md) for executed checks and remaining live-provider tests.
+
+Automated coverage includes verified Google email, account linking, lockout, local return URLs, registration cleanup, cart merging, coordinate validation, provider failures, geolocation permission/timeout handling and form updates. The owner confirmed successful Google login on 1 December 2026 after correcting the v3 `email_verified` mapping; all 117 .NET tests pass. Maps credentials are configured locally, and a live lookup through NOVA returned HTTP 200 for fixed public test coordinates. Browser location permission, accuracy and address review remain outstanding, as do separate existing-account linking and password-creation acceptance tests. The README includes per-laptop credential setup for teammates. The owner explicitly requested merging these features and the README on 1 December 2026. Public deployment also needs appropriate Google key restrictions, quotas and public privacy/terms pages.
+
+
 **30 November update:** both apps now run together through RabbitMQ. See [the full-project verification report](docs/FULL_PROJECT_CHECK_2026-11-30.md) for reproducible demo scripts, fixes, current test evidence, and the remaining live Gemini check. The original Member 1 handoff below is historical.
 
 **NOVA email update:** [EMAIL_SETUP.md](docs/EMAIL_SETUP.md) describes real password-reset delivery, per-laptop sender setup, and its verification limits. The forgot-password page no longer reveals reset links.

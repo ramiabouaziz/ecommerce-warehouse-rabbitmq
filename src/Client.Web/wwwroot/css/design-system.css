@@ -285,3 +285,18 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   body { background: white; color: black; }
   .receipt { box-shadow: none; }
 }
+
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted); font-size: 14px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #dadce0; }
+.google-signin-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #747775; border-radius: 4px; background: #fff; color: #1f1f1f; font-family: Roboto, Arial, sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; }
+.google-signin-button:hover { background: #f2f2f2; }
+.google-signin-button:focus-visible { outline: 3px solid #4285f4; outline-offset: 3px; }
+.google-signin-button svg { flex-shrink: 0; }
+.location-lookup { margin: 18px 0 24px; }
+.location-lookup > .caption { margin: 10px 0; max-width: 65ch; }
+.location-status { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.location-status:empty { display: none; }
+.location-preview { padding: 16px; margin-top: 12px; border: 1px solid #aaa; border-radius: 12px; overflow-wrap: anywhere; }
+.location-lookup button:disabled { opacity: .65; cursor: wait; }
+.location-preview .caption { color: var(--muted); }
+@media (max-width: 480px) { .location-lookup .button { width: 100%; white-space: normal; } }

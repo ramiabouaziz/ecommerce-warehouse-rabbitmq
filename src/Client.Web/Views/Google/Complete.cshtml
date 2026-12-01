@@ -1,0 +1,15 @@
+@model GoogleRegistrationVm
+@{ ViewData["Title"] = "Finish creating your account"; }
+<section class="shell auth-layout"><partial name="_AuthAside" /><div class="auth-form-wrap">
+    <p class="eyebrow">ONE LAST THING</p><h1>Welcome to NOVA.</h1>
+    <p>Google verified <strong>@ViewData["GoogleEmail"]</strong>. Add your name and phone number for delivery.</p>
+    <form asp-action="Complete" method="post" data-validate>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+        <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" autocomplete="name" /><span asp-validation-for="FullName" class="field-error"></span></div>
+        <div class="field"><label asp-for="Phone"></label><input asp-for="Phone" type="tel" autocomplete="tel" /><span asp-validation-for="Phone" class="field-error"></span></div>
+        <p class="form-fineprint">Read how NOVA uses your account details in our <a asp-controller="Home" asp-action="Privacy">privacy notice</a>.</p>
+        <button class="button button-dark full" type="submit">Create my NOVA account <span>↗</span></button>
+    </form>
+    <p class="auth-switch"><a asp-controller="Account" asp-action="Login">Back to sign in</a></p>
+</div></section>

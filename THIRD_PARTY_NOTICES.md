@@ -1,5 +1,7 @@
 # Third-party notices
 
+The Continue with Google button uses Google's multicolor G brand mark under the [Google sign-in branding guidelines](https://developers.google.com/identity/branding-guidelines). Google and Google Maps are Google trademarks. Address suggestions identify Google Maps as their source. The server uses Microsoft's MIT-licensed `Microsoft.AspNetCore.Authentication.Google` package for OAuth.
+
 Bootstrap CSS/JavaScript 5.3.6 is bundled under wwwroot/lib/bootstrap, with its MIT license in that folder. Copyright belongs to the Bootstrap authors. This project does not redistribute Google Fonts files; optional Google Fonts CSS links are used with system-font fallbacks. All visible UI symbols use an original local SVG sprite; there is no required icon-font download. Product SVG artwork and the NOVA UI code were generated for this educational project and represent fictional goods, not photographs of retail inventory.
 
 .NET, ASP.NET Core, Entity Framework Core, SQL Server client libraries, xUnit and the test runner are referenced through their NuGet packages, not copied binaries. Their respective package licenses apply. See project files for exact package names and versions. The NOVA name here is a demonstration label, not a claim of affiliation with any existing business.
